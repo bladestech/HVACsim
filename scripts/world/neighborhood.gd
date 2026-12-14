@@ -153,7 +153,7 @@ func _house(pos: Vector3, yaw: float, remap: Dictionary) -> void:
 	add_child(n)
 	Materials.apply(n, remap)
 	Sc.add_collision(n, PackedStringArray(["registers", "register_living", "thermostat", "thermostat_screen",
-		"baseboards", "floor_wood", "floor_carpet", "trim", "fascia", "front_door", "bedding", "sofa",
+		"baseboards", "rug", "border", "trim", "fascia", "front_door", "bedding", "sofa",
 		"coffee_table", "tv_stand", "dining", "beds", "counters", "countertop", "fridge"]))
 
 

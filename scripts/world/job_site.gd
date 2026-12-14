@@ -4,6 +4,7 @@ extends Node3D
 
 const PLAYER := preload("res://scripts/player/player.gd")
 const HUD := preload("res://scripts/ui/hud.gd")
+const GUIDE := preload("res://scripts/ui/guide.gd")
 
 ## Dev shortcuts (after "--"): "--cam=x,y,z,yaw,pitch" places the player, "--tool=N" picks a tool,
 ## "--overlay=name" opens an overlay. "--shot=<png>" (handled by GameState) saves a screenshot.
@@ -39,6 +40,10 @@ func _ready() -> void:
 	var hud := CanvasLayer.new()
 	hud.set_script(HUD)
 	add_child(hud)
+
+	var guide := CanvasLayer.new()
+	guide.set_script(GUIDE)
+	add_child(guide)
 
 	_dev_camera_args(player)
 

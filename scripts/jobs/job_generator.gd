@@ -17,6 +17,27 @@ const LAST := ["Park", "Webb", "Okafor", "Hernandez", "Nguyen", "Kowalski", "Bro
 const RESTAURANTS := ["Rosa's Taqueria", "Golden Wok", "Bellhaven Diner", "Little Napoli", "Smokehouse 54",
 	"Pho Saigon", "The Corner Grill", "Marigold Cafe", "Harbor Fish & Chips", "Sunrise Bagels"]
 const COMMERCIAL := ["Commerce Blvd", "Main St", "Industrial Pkwy", "Market St", "Route 9"]
+## Short symptom titles for the dispatch board. They describe what the customer sees, never the fix.
+const BOARD_TITLES := {
+	"cool_brazed_leak": "Not keeping up",
+	"cool_contactor": "Outdoor unit silent",
+	"cool_dirty_filter": "Runs all day, still warm",
+	"cool_fan_capacitor": "Humming outdoor unit",
+	"cool_herm_capacitor": "Clicking and humming outside",
+	"cool_low_charge": "Weak cooling",
+	"heat_condensate": "Furnace hums, no fire",
+	"heat_flame_sensor": "Starts, then quits",
+	"heat_igniter": "No heat at all",
+	"hp_defrost_sensor": "Outdoor unit iced over",
+	"hp_ob_setting": "Cold air on heat",
+	"ms_comm_error": "Mini-split flashing a code",
+	"ms_dirty_coil": "Musty, weak mini-split",
+	"ms_dirty_filters": "Mini-split barely cooling",
+	"ms_thermistor": "Wall unit flashing E1",
+	"wic_defrost_timer": "Walk-in won't hold temp",
+	"wic_dirty_condenser": "Walk-in short-cycling",
+	"wic_evap_fan": "Walk-in running warm",
+}
 const STREETS := ["Maple Ct", "Birch Ln", "Sycamore Dr", "Larkspur Way", "Elm St", "Juniper Rd",
 	"Pinecrest Ave", "Willow Bend", "Foxtail Dr", "Cedar Hollow Rd", "Aspen Pl", "Hawthorn St"]
 
@@ -108,6 +129,7 @@ static func make(t: JobDef, seed_value: int) -> JobDef:
 		j.set_meta("address", "%d %s" % [rng.randi_range(100, 2999), COMMERCIAL[rng.randi() % COMMERCIAL.size()]])
 	j.set_meta("siding", SIDING[rng.randi() % SIDING.size()])
 	j.set_meta("template", t.id)
+	j.set_meta("board_title", BOARD_TITLES.get(t.id, "Service call"))
 	j.set_meta("seed", seed_value)
 	if not t.complaints.is_empty():
 		j.complaint = t.complaints[rng.randi() % t.complaints.size()]

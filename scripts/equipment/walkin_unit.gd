@@ -16,6 +16,7 @@ var _fan1: Node3D
 var _fan2: Node3D
 var _cond_fan: Node3D
 var _dial: Node3D
+var _disconnect_handle: Node3D
 var _panel: Node3D
 var _panel_home: Vector3
 var _coil_mat: StandardMaterial3D
@@ -40,6 +41,7 @@ func _ready() -> void:
 	_fan2 = _model.get_node_or_null("wic_evap_fan_2")
 	_cond_fan = _model.get_node_or_null("wic_cond_fan")
 	_dial = _model.get_node_or_null("wic_defrost_timer_dial")
+	_disconnect_handle = _model.get_node_or_null("wic_disconnect_handle")
 	_panel = _model.get_node_or_null("wic_cu_panel")
 	if _panel:
 		_panel_home = _panel.position
@@ -190,7 +192,7 @@ func _build_hotspots() -> void:
 	_panel_hs.append(cap)
 
 	var disc := Hotspot.make(self, "wic.disc", "Condensing unit disconnect", PackedStringArray(["action"]),
-		Vector3(1.8, 2.62, -2.08), 0.06)
+		Vector3(1.86, 2.62, -2.08), 0.06)
 	disc.action = func() -> Dictionary:
 		var on := sys.disconnect_on
 		return {"text": "Pull the disconnect handle down (power OFF)" if on else "Push the disconnect handle up (power ON)", "tool": "",
@@ -284,6 +286,8 @@ func _process(delta: float) -> void:
 		_fan2.rotate_z(_evap_speed * delta)
 	if _dial:
 		_dial.rotation.z = -sys.dial_s / (24.0 * 3600.0) * TAU
+	if _disconnect_handle:
+		_disconnect_handle.position.y = 2.656 if sys.disconnect_on else 2.584
 	if _coil_mat:
 		_coil_mat.albedo_color = Color(0.72, 0.74, 0.76).lerp(Color(0.95, 0.97, 1.0), clampf(sys.cycle.ice * 1.3, 0.0, 1.0))
 		_coil_mat.roughness = lerpf(0.4, 0.9, sys.cycle.ice)

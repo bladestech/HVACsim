@@ -3,7 +3,7 @@ extends Node3D
 
 const MODEL := preload("res://assets/models/house_ranch.glb")
 const NO_COLLISION := ["thermostat_screen", "register_living", "registers", "baseboards", "fascia",
-	"floor_wood", "floor_carpet", "trim", "front_door"]
+	"trim", "front_door", "rug", "border"]
 
 var sys: SplitSystem
 var _screen_mat: StandardMaterial3D
@@ -14,6 +14,7 @@ func _ready() -> void:
 	var model: Node3D = MODEL.instantiate()
 	add_child(model)
 	Materials.apply(model)
+	# Finished floors meet the stoop at +0.02 m. Keep the rug out of the walking surface.
 	Sc.add_collision(model, NO_COLLISION)
 	var screen: MeshInstance3D = model.get_node("thermostat_screen")
 	_screen_mat = StandardMaterial3D.new()

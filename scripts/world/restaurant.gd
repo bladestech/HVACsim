@@ -5,7 +5,8 @@ extends Node3D
 ## y 0..8, front wall (back door) at y 0 facing the alley at y < 0.
 
 const MODEL_PATH := "res://assets/models/restaurant_backroom.glb"
-const NO_COLLISION := ["rb_lights", "rb_ceiling", "rb_wallpack", "rb_alley", "rb_floor"]
+const NO_COLLISION := ["rb_lights", "rb_ceiling", "rb_wallpack", "rb_alley", "rb_floor",
+	"rb_platform_ladder", "rb_mats", "rb_drains"]
 const ROOM_W := 10.0
 const ROOM_D := 8.0
 const ROOM_H := 3.2
@@ -22,7 +23,7 @@ func _ready() -> void:
 		_floor_collision()
 		var door := model.get_node_or_null("rb_back_door") as Node3D
 		if door:
-			door.queue_free()   # propped open for the service call
+			door.rotation_degrees.y = -100.0  # Swing out into the alley on the left hinge.
 	else:
 		_build_stand_in()
 	_platform_collision()
@@ -138,7 +139,7 @@ func _platform_collision() -> void:
 
 
 func _lights() -> void:
-	for p in [[2.5, 2.0], [7.5, 2.0], [2.5, 6.0], [5.0, 4.0]]:
+	for p in [[2.075, 2.355], [7.075, 2.355], [2.075, 6.045], [4.575, 4.2]]:
 		var l := OmniLight3D.new()
 		l.position = Sc.v(p[0], p[1], 3.0)
 		l.light_color = Color(0.95, 0.97, 1.0)
