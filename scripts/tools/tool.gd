@@ -4,7 +4,7 @@ extends RefCounted
 ## tools read the SplitSystem only through its measure_* methods.
 
 var player: Node        ## The Player node (scripts/player/player.gd).
-var sys: SplitSystem
+var sys: HvacSystem
 var _emit_timer := 0.0
 
 

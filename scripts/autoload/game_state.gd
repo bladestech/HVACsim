@@ -20,6 +20,11 @@ const PARTS := {
 	"igniter": {"name": "Hot surface igniter (silicon carbide)", "cost": 38},
 	"emery_cloth": {"name": "Emery cloth strip", "cost": 1},
 	"defrost_sensor": {"name": "Defrost sensor, 10 kΩ thermistor", "cost": 19},
+	"evap_fan_motor": {"name": "Evaporator fan motor 115 V, 9 W", "cost": 64},
+	"defrost_timer": {"name": "Defrost time clock 120 V, 24 h", "cost": 72},
+	"coil_cleaner": {"name": "Foaming coil cleaner + rinse bag", "cost": 14},
+	"thermistor": {"name": "Mini-split coil thermistor 10 kΩ", "cost": 16},
+	"brazing_rod": {"name": "15% silver brazing rod", "cost": 3},
 }
 
 ## The supply house. Refrigerant gear is only sold to certified techs.
@@ -32,6 +37,10 @@ const SHOP := {
 		"desc": "Proves the vacuum: you want under 500 microns, and it has to hold."},
 	"scale": {"name": "Refrigerant charging scale", "cost": 160, "cert": "",
 		"desc": "Weigh in the nameplate charge instead of guessing."},
+	"torch_kit": {"name": "Air-acetylene torch kit", "cost": 260, "cert": "",
+		"desc": "For brazing copper joints. Repairs leaks at brazed joints once the charge is out."},
+	"nitrogen": {"name": "Nitrogen cylinder + flow regulator", "cost": 180, "cert": "",
+		"desc": "Flow nitrogen through the pipe while you braze, so the inside doesn't scale up. Also for pressure testing."},
 }
 const EXAM_FEE := 25
 const REFRIGERANT_KIT := ["recovery_machine", "vacuum_pump", "micron_gauge", "scale"]
@@ -51,6 +60,7 @@ var certs: Array = []                ## e.g. ["epa608"]
 var owned: Array = []                ## Supply house purchases.
 var jobs_done := 0
 var exam_attempts := 0
+var company_name := ""            ## Set when you buy your own van and go out on your own.
 var last_result: Dictionary = {}
 var persist := true                  ## Tests turn this off so they never touch the player's save.
 
@@ -266,7 +276,42 @@ func buy(item: String) -> String:
 	return ""
 
 
+## Going out on your own: journeyman level, EPA card and the price of a used van.
+const OWN_SHOP_LEVEL := 6
+
+
+func has_own_shop() -> bool:
+	return company_name != ""
+
+
+func own_shop_blocker() -> String:
+	if has_own_shop():
+		return "open"
+	if level() < OWN_SHOP_LEVEL:
+		return "level"
+	if not has_cert("epa608"):
+		return "cert"
+	if money < VAN_PRICE:
+		return "funds"
+	return ""
+
+
+func open_own_shop(p_name: String) -> String:
+	var b := own_shop_blocker()
+	if b != "":
+		return b
+	p_name = p_name.strip_edges()
+	if p_name.length() < 3:
+		return "name"
+	money -= VAN_PRICE
+	company_name = p_name
+	save_game()
+	return ""
+
+
 func career_title() -> String:
+	if has_own_shop():
+		return "Owner, " + company_name
 	# Certified and experienced: you're a journeyman, whatever the next level is called.
 	if has_cert("epa608") and level() >= 5:
 		return "Journeyman Technician" if level() < 7 else "Senior Journeyman"
@@ -289,6 +334,7 @@ func save_game() -> void:
 		"owned": owned,
 		"jobs_done": jobs_done,
 		"exam_attempts": exam_attempts,
+		"company_name": company_name,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -315,6 +361,7 @@ func load_game() -> void:
 	owned = data.get("owned", [])
 	jobs_done = int(data.get("jobs_done", completed.size()))
 	exam_attempts = int(data.get("exam_attempts", 0))
+	company_name = String(data.get("company_name", ""))
 
 
 func reset_progress() -> void:
@@ -328,4 +375,5 @@ func reset_progress() -> void:
 	owned = []
 	jobs_done = 0
 	exam_attempts = 0
+	company_name = ""
 	save_game()

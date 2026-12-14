@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="JobDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/job_def.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+id = "ms_dirty_filters"
+title = "Mini-split barely cooling"
+system = "minisplit"
+min_level = 3
+pay = 140
+xp = 110
+season = "cooling"
+outdoor_f = 92.0
+indoor_f = 80.0
+effects = {"filter_dirt": 0.75}
+prerun_seconds = 600.0
+required_fixes = PackedStringArray("ms_filters")
+verify = PackedStringArray("ms_dt")
+mentor_intro = "Ductless unit in the back bedroom. They're simple, until nobody's cleaned them in three years. Remote's in the holder by the door."
+hints = PackedStringArray("Feel the airflow at the louver. Weak air with a big temperature drop means the coil isn't getting enough air across it.", "Lift the front panel. The filters slide up and out.", "Wash the filters, let the room settle, then measure intake vs discharge with the air thermometer.")
+diagnosis_question = "Why is the mini-split cooling so poorly?"
+diagnosis_options = PackedStringArray("Low refrigerant charge", "Clogged indoor filters", "Outdoor fan failed", "Wrong mode on the remote")
+diagnosis_correct = 1
+debrief = "The mesh filters were matted with dust, so the blower could only push a trickle of air across the coil. Little air means a cold coil and a big temperature drop, but very little actual cooling. Mini-split filters should be rinsed every month or two in season. No refrigerant was needed: always rule out airflow before you touch the charge."
+notebook_unlocks = PackedStringArray("mini_split_basics", "airflow_filter")
+complaints = PackedStringArray("The wall unit in the bedroom runs all day and the room stays warm.", "Our ductless unit blows hardly any air.", "The bedroom AC unit is on, but the room is hot.")
+outdoor_range = Vector2(86, 98)
+effect_ranges = {"filter_dirt": Vector2(0.6, 0.8)}

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="JobDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/job_def.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+id = "cool_brazed_leak"
+title = "Leak at a brazed joint"
+min_level = 4
+pay = 290
+xp = 200
+season = "cooling"
+outdoor_f = 94.0
+indoor_f = 79.0
+effects = {"cycle.charge": 0.7, "leak_rate": 0.0003, "leaks": ["joint.suction"]}
+prerun_seconds = 300.0
+required_fixes = PackedStringArray("leak", "recharge")
+verify = PackedStringArray("superheat", "subcooling")
+mentor_intro = "Second time this summer they've lost cooling. Somebody topped it off last year. Don't top it off. Find the leak."
+hints = PackedStringArray("Gauges and a suction clamp first. High superheat and low subcooling together point to a short charge.", "Run the leak detector slowly along the line set where it meets the unit, including the joints, not just the ports.", "A leak at a brazed joint can't be tightened. The charge has to come out first, then the joint gets re-brazed with nitrogen flowing, then vacuum and a weighed-in charge.")
+diagnosis_question = "Why is the system short of refrigerant?"
+diagnosis_options = PackedStringArray("Leaking valve core", "Leak at a brazed joint", "Plugged metering device", "Weak compressor")
+diagnosis_correct = 1
+debrief = "The leak was at a brazed joint: a pinhole in the fillet that vibration slowly opened up. Topping off a leaking system only hides the problem and puts more refrigerant into the air. The fix is to recover the charge, repair the joint, then evacuate, prove the vacuum holds and weigh in the nameplate charge. Brazing with nitrogen flowing through the pipe keeps oxygen away from the hot copper, so no black oxide scale forms inside to break loose and clog the metering device later."
+notebook_unlocks = PackedStringArray("brazing_nitrogen", "leaks_epa")
+complaints = PackedStringArray("It cooled fine after the last guy added refrigerant, and now it's warm again.", "AC is losing the battle again, same as last summer.", "House won't get below 79. Somebody 'recharged' it in the spring.")
+outdoor_range = Vector2(88, 100)
+effect_ranges = {"cycle.charge": Vector2(0.62, 0.78), "leaks": ["joint.suction", "joint.liquid"]}

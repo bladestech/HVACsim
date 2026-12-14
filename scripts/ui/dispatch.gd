@@ -54,7 +54,7 @@ func _build() -> void:
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cols.add_child(right)
 	var tabs := HBoxContainer.new()
-	for t in [["calls", "Dispatch board"], ["shop", "Supply house"], ["cert", "Certification"]]:
+	for t in [["calls", "Dispatch board"], ["shop", "Supply house"], ["cert", "Certification"], ["business", "Your own shop"]]:
 		var b := UIKit.button(t[1], func() -> void:
 			_tab = t[0]
 			_build())
@@ -74,6 +74,7 @@ func _build() -> void:
 		"calls": _build_calls(body)
 		"shop": _build_shop(body)
 		"cert": _build_cert(body)
+		"business": _build_business(body)
 
 
 func _profile() -> Control:
@@ -276,6 +277,58 @@ func _build_shop(body: VBoxContainer) -> void:
 		body.add_child(UIKit.label("You have the full refrigerant kit. On leak calls you'll recover, evacuate and weigh in the charge yourself, and you get paid for it.", 16, UIKit.GOOD))
 	else:
 		body.add_child(UIKit.label("Certification plus all four tools lets you do refrigerant work yourself instead of calling Ray (and paying for his time).", 15, UIKit.MUTED))
+
+
+# ------------------------------------------------------------------ your own shop
+
+func _build_business(body: VBoxContainer) -> void:
+	if GameState.has_own_shop():
+		body.add_child(UIKit.label(GameState.company_name, 30, UIKit.ACCENT_LIGHT))
+		body.add_child(UIKit.label("Owner-operator · one van · one tech: you", 17, UIKit.MUTED))
+		body.add_child(HSeparator.new())
+		body.add_child(UIKit.rich("Your name is on the door now. Ray says he'll still pick up the radio, \"for a while.\"\n\n[color=#9aa5a6]Coming next (Phase 3):[/color]\n• An office with a computer: your own call board, customers and reputation\n• Hiring your first tech, and sending them out while you work\n• Pricing your own work, and maintenance agreements that pay every season\n• Bigger commercial contracts", 17))
+		return
+	body.add_child(UIKit.label("Go out on your own", 28))
+	body.add_child(UIKit.label("Every tech thinks about it. A used van, your own name on the door, your own customers.", 16, UIKit.MUTED))
+	body.add_child(HSeparator.new())
+	var reqs := [
+		["Journeyman level (level %d)" % GameState.OWN_SHOP_LEVEL, GameState.level() >= GameState.OWN_SHOP_LEVEL],
+		["EPA 608 certification", GameState.has_cert("epa608")],
+		["$%s for a used van, stocked" % _money_text(GameState.VAN_PRICE), GameState.money >= GameState.VAN_PRICE],
+	]
+	for r in reqs:
+		body.add_child(UIKit.rich(("[color=#70d080]✔[/color] " if r[1] else "[color=#ff7070]✘[/color] ") + r[0], 18))
+	body.add_child(HSeparator.new())
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.add_child(UIKit.label("Company name:", 18))
+	var name_edit := LineEdit.new()
+	name_edit.placeholder_text = "e.g. Summit Comfort Services"
+	name_edit.custom_minimum_size = Vector2(360, 0)
+	name_edit.max_length = 40
+	row.add_child(name_edit)
+	body.add_child(row)
+	var status := UIKit.label("", 15, UIKit.WARN)
+	var b := UIKit.button("Buy the van and open the shop", func() -> void:
+		var r := GameState.open_own_shop(name_edit.text)
+		if r == "":
+			_build()
+		elif r == "name":
+			status.text = "Give your company a name first."
+		else:
+			status.text = "Not yet.")
+	b.disabled = GameState.own_shop_blocker() != ""
+	body.add_child(b)
+	body.add_child(status)
+
+
+func _money_text(v: int) -> String:
+	var s := str(v)
+	var out := ""
+	while s.length() > 3:
+		out = "," + s.substr(s.length() - 3) + out
+		s = s.substr(0, s.length() - 3)
+	return s + out
 
 
 # ------------------------------------------------------------------ certification

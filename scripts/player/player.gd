@@ -23,7 +23,7 @@ var inventory := {}         ## part id -> count in the pouch
 var parts_taken := {}       ## part id -> count taken from the van this job
 var target: Hotspot
 var ui_open := false
-var sys: SplitSystem
+var sys: HvacSystem
 
 var _head: Node3D
 var _cam: Camera3D

@@ -36,7 +36,10 @@ func _run() -> void:
 	var generated := {
 		"heat_flame_sensor": _flame_sensor, "heat_igniter": _igniter, "heat_condensate": _condensate,
 		"hp_ob_setting": _ob_setting, "hp_defrost_sensor": _defrost_sensor, "cool_contactor": _contactor,
-		"cool_low_charge": _certified_charge,
+		"cool_low_charge": _certified_charge, "cool_brazed_leak": _brazed_leak,
+		"ms_dirty_filters": _ms_filters, "ms_dirty_coil": _ms_coil, "ms_comm_error": _ms_comm,
+		"ms_thermistor": _ms_thermistor, "wic_evap_fan": _wic_fan, "wic_dirty_condenser": _wic_condenser,
+		"wic_defrost_timer": _wic_timer,
 	}
 	for id in generated:
 		var t := JobGenerator.template(id)
@@ -142,8 +145,8 @@ func _job2() -> void:
 	m.secondary(hs("cont.L2"))
 	m.emit_readings()
 	_check(sys.measure_voltage("cont.L1", "cont.L2") < 1.0, "verified dead")
-	m.cycle_mode()
-	m.cycle_mode()
+	while Multimeter.MODES[m.mode] != "µF":
+		m.cycle_mode()
 	m.primary(hs("cap.C"))
 	m.secondary(hs("cap.FAN"))
 	print("  before discharge: ", m.readout().replace("\n", " | "))
@@ -369,7 +372,7 @@ func _certified_charge() -> void:
 		w._process(1.0)
 	print("  ", w.message)
 	_check(w.step == RefrigerantWork.Step.CHARGE, "vacuum held")
-	w.weigh_in(RefrigerantWork.NAMEPLATE_LB)
+	w.weigh_in(w.nameplate())
 	_check(runner.fixes.has("recharge"), "charge weighed in")
 	sys.tstat_mode = "cool"
 	await sim(240)
@@ -379,6 +382,218 @@ func _certified_charge() -> void:
 	_check(runner.verified.has("superheat") and runner.verified.has("subcooling"), "superheat and subcooling verified")
 	gs.certs = []
 	gs.owned = []
+
+
+## Leak at a brazed joint, certified with a torch and nitrogen: recover, braze, vac, weigh in.
+func _brazed_leak() -> void:
+	var sys := host.system
+	gs.certs = ["epa608"]
+	gs.owned = gs.REFRIGERANT_KIT.duplicate()
+	gs.owned.append_array(["torch_kit", "nitrogen"])
+	var g := tool(3) as Gauges
+	for id in ["port.suction", "port.liquid", "pipe.suction", "pipe.liquid"]:
+		g.primary(hs(id))
+	var leak: String = runner.job.effects.leaks[0]
+	print("  leak at ", leak)
+	_check(leak.begins_with("joint."), "leak is at a brazed joint")
+	Events.reading_taken.emit("leak", {"point": leak})   # what the detector reports there
+	tool(0)
+	act(leak)
+	_check(sys.leaks.has(leak), "can't braze a charged system")
+	sys.tstat_mode = "off"
+	await sim(20)
+	var w := runner.refrigerant
+	_check(w.blocker() == "" and runner.can_start_recovery(), "ready to recover (%s)" % w.blocker())
+	w.start_recovery()
+	for i in 200:
+		w._process(1.0)
+	player.take_part("brazing_rod")
+	act(leak)
+	_check(runner.fixes.has("leak") and not runner.no_nitrogen, "joint brazed with nitrogen")
+	w.start_evacuation()
+	for i in 200:
+		w._process(1.0)
+	w.start_decay_test()
+	for i in 200:
+		w._process(1.0)
+	_check(w.step == RefrigerantWork.Step.CHARGE, "vacuum held")
+	w.weigh_in(w.nameplate())
+	sys.tstat_mode = "cool"
+	await sim(240)
+	g = tool(3) as Gauges
+	g.emit_readings()
+	print("  ", g.readout().replace("\n", " | "))
+	_check(runner.verified.has("superheat") and runner.verified.has("subcooling"), "superheat and subcooling verified")
+	gs.certs = []
+	gs.owned = []
+
+
+func _ms_filters() -> void:
+	var sys := host.system as MiniSplit
+	print("  %s, room %.1f" % [sys.control_status(), sys.indoor_f])
+	tool(0)
+	act("msi.front")
+	act("msi.filters")
+	_check(runner.fixes.has("ms_filters"), "filters washed")
+	act("msi.front")
+	await sim(900)
+	measure_rise("ms_dt")
+
+
+func _ms_coil() -> void:
+	var sys := host.system as MiniSplit
+	tool(0)
+	act("msi.front")
+	act("msi.filters")
+	act("msd.pullout")
+	player.take_part("coil_cleaner")
+	act("msi.coil")
+	_check(runner.fixes.has("ms_coil") and sys.filter_dirt == 0.0, "coil and wheel cleaned")
+	act("msd.pullout")
+	act("msi.front")
+	await sim(900)
+	measure_rise("ms_dt")
+
+
+func _ms_comm() -> void:
+	var sys := host.system as MiniSplit
+	print("  display: %s" % sys.control_status())
+	_check(sys.error_code == "E6", "E6 on arrival")
+	tool(6)
+	act("ms.panel")
+	tool(0)
+	act("msi.front")
+	var m := meter("V DC")
+	m.primary(hs("ms.S2"))
+	m.secondary(hs("ms.S3"))
+	m.emit_readings()
+	print("  outdoor S2-S3: ", m.readout().replace("\n", " | "))
+	m.primary(hs("msi.S2"))
+	m.secondary(hs("msi.S3"))
+	m.emit_readings()
+	print("  indoor S2-S3: ", m.readout().replace("\n", " | "))
+	tool(0)
+	act("msd.pullout")
+	tool(6)
+	act("msi.S3")
+	_check(runner.fixes.has("s3"), "S3 tightened")
+	tool(0)
+	act("msd.pullout")
+	await sim(90)
+	_check(sys.error_code == "" and sys.compressor_running, "running again")
+	m = meter("V DC")
+	m.primary(hs("msi.S2"))
+	m.secondary(hs("msi.S3"))
+	m.emit_readings()
+	_check(runner.verified.has("comm_dc"), "communication verified")
+	tool(6)
+	act("ms.panel")
+	tool(0)
+	act("msi.front")
+	await sim(240)
+	measure_rise("hp_rise")
+
+
+func _ms_thermistor() -> void:
+	var sys := host.system as MiniSplit
+	_check(sys.error_code == "E1", "E1 on arrival")
+	tool(0)
+	act("msi.front")
+	act("msd.pullout")
+	var m := meter("Ω")
+	m.primary(hs("msi.th1"))
+	m.secondary(hs("msi.th2"))
+	m.emit_readings()
+	print("  thermistor: ", m.readout().replace("\n", " | "))
+	player.take_part("thermistor")
+	tool(0)
+	act("msi.th_body")
+	_check(runner.fixes.has("thermistor"), "thermistor replaced")
+	act("msd.pullout")
+	act("msi.front")
+	await sim(900)
+	measure_rise("ms_dt")
+
+
+func wait_box() -> void:
+	for i in 24:
+		if runner.verified.has("box_temp"):
+			break
+		runner.wait_minutes(15.0)
+		await get_tree().process_frame
+	var sys := host.system as WalkInCooler
+	print("  box %.1f °F, ice %.2f, %s" % [sys.indoor_f, sys.cycle.ice, sys.control_status()])
+	_check(runner.verified.has("box_temp"), "box back to temperature")
+
+
+func sight_glass() -> void:
+	var sys := host.system as WalkInCooler
+	for i in 8:
+		if sys.compressor_running:
+			break
+		runner.wait_minutes(5.0)
+	tool(0)
+	act("wic.sight")
+	_check(runner.verified.has("sight_glass"), "sight glass verified clear")
+
+
+func _wic_fan() -> void:
+	var sys := host.system as WalkInCooler
+	print("  box %.1f °F, ice %.2f, fans %d" % [sys.indoor_f, sys.cycle.ice, sys.evap_fans_running()])
+	_check(sys.indoor_f > 41.0, "box warm on arrival")
+	tool(0)
+	act("wic.evap_switch")
+	var m := meter("Ω")
+	m.primary(hs("efm2.1"))
+	m.secondary(hs("efm2.2"))
+	m.emit_readings()
+	print("  fan 2: ", m.readout().replace("\n", " | "))
+	player.take_part("evap_fan_motor")
+	tool(6)
+	act("wic.fan2")
+	_check(runner.fixes.has("evap_fan_motor"), "fan motor replaced")
+	tool(0)
+	act("wic.evap_switch")
+	act("wic.timer")
+	await sim(1)
+	_check(sys.defrosting or sys.cycle.ice < 0.05, "defrost started")
+	await wait_box()
+	_check(runner.fixes.has("coil_defrost"), "coil cleared")
+	sight_glass()
+
+
+func _wic_condenser() -> void:
+	var sys := host.system as WalkInCooler
+	print("  box %.1f °F, %s, head %.0f psig" % [sys.indoor_f, sys.control_status(), sys.cycle.head_psig])
+	tool(0)
+	act("wic.disc")
+	player.take_part("coil_cleaner")
+	act("wic.cond_coil")
+	_check(runner.fixes.has("cond_coil"), "condenser cleaned")
+	act("wic.disc")
+	await wait_box()
+	sight_glass()
+
+
+func _wic_timer() -> void:
+	var sys := host.system as WalkInCooler
+	print("  box %.1f °F, ice %.2f, %s" % [sys.indoor_f, sys.cycle.ice, sys.control_status()])
+	_check(sys.cycle.ice > 0.7, "coil iced on arrival")
+	tool(0)
+	act("wic.timer")
+	_check(not sys.defrosting, "dead clock won't start a defrost")
+	act("wic.disc")
+	player.take_part("defrost_timer")
+	tool(6)
+	act("wic.timer")
+	_check(runner.fixes.has("defrost_timer"), "time clock replaced")
+	tool(0)
+	act("wic.disc")
+	act("wic.timer")
+	await sim(1)
+	_check(sys.defrosting, "manual defrost started")
+	await wait_box()
+	_check(runner.fixes.has("coil_defrost"), "coil cleared")
 
 
 func _test_board() -> void:

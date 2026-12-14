@@ -10,7 +10,7 @@ var _screen_mat: StandardMaterial3D
 
 
 func _ready() -> void:
-	sys = SystemHost.find(self).system
+	sys = SystemHost.find(self).system as SplitSystem
 	var model: Node3D = MODEL.instantiate()
 	add_child(model)
 	Materials.apply(model)
@@ -21,14 +21,17 @@ func _ready() -> void:
 	screen.material_override = _screen_mat
 	# The front door is modelled swung open; it's decoration only.
 
+	_add_lights()
+	if sys == null:
+		_screen_mat.albedo_color = Color(0.15, 0.55, 0.7)
+		set_process(false)
+		return
 	var t := Hotspot.make(self, "tstat", "Thermostat", PackedStringArray(["action"]), Sc.v(5.5, 5.08, 1.5), 0.07)
 	t.action = func() -> Dictionary:
 		return {"text": "Use the thermostat", "tool": "",
 			"do": func() -> void: Events.open_overlay.emit("thermostat")}
 	Hotspot.make(self, "air.supply", "Supply register (living room)", PackedStringArray(["air"]),
 		Sc.v(3.0, 4.2, 2.68), Vector3(0.32, 0.06, 0.18))
-
-	_add_lights()
 
 
 func _add_lights() -> void:

@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="JobDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/job_def.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+id = "wic_dirty_condenser"
+title = "Walk-in short-cycling"
+system = "walkin"
+site = "restaurant"
+min_level = 5
+pay = 260
+xp = 190
+season = "any"
+outdoor_f = 86.0
+indoor_f = 43.0
+effects = {"cond_coil_dirt": 0.85}
+prerun_seconds = 1800.0
+required_fixes = PackedStringArray("cond_coil")
+verify = PackedStringArray("box_temp", "sight_glass")
+mentor_intro = "Walk-in cooler at a restaurant. Unit keeps clicking on and off and the box is warm. Condensing unit's up top. Bring the coil cleaner."
+hints = PackedStringArray("Watch the condensing unit for a few minutes. Does it run, stop, and come back on its own a minute later?", "That's the high-pressure control opening and resetting. Gauges on: what's the head pressure doing before it trips?", "Kill the power, then clean the condenser coil. Grease and lint from a kitchen pack it fast.")
+diagnosis_question = "Why does the walk-in keep shutting off?"
+diagnosis_options = PackedStringArray("Bad temperature controller", "Dirty condenser tripping the high-pressure control", "Low charge", "Failed defrost timer")
+diagnosis_correct = 1
+debrief = "The condenser coil was packed with kitchen grease and lint, so it couldn't get rid of heat. Head pressure climbed until the high-pressure control opened, the unit rested, the pressure fell, and it tried again: short cycling. A degreasing coil cleaning brought the head pressure back to normal. Restaurants should have the condenser cleaned at least twice a year."
+notebook_unlocks = PackedStringArray("walkin_basics", "high_pressure_control")
+complaints = PackedStringArray("The cooler unit on top of the walk-in keeps clicking off and on.", "Walk-in is at 43. The compressor keeps stopping.", "Something on the walk-in roof starts, runs a minute, and shuts off.")
+outdoor_range = Vector2(80, 92)
+effect_ranges = {"cond_coil_dirt": Vector2(0.8, 0.95)}

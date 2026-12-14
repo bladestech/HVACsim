@@ -9,21 +9,31 @@ const HUD := preload("res://scripts/ui/hud.gd")
 ## "--overlay=name" opens an overlay. "--shot=<png>" (handled by GameState) saves a screenshot.
 
 func _ready() -> void:
-	_build_environment()
 	# The simulation and job must exist before equipment looks them up.
 	add_child(SystemHost.new())
-	add_child(JobRunner.new())
-
-	_spawn("res://scripts/equipment/house.gd", Sc.v(0, 0, 0), 0.0)
-	_spawn("res://scripts/equipment/furnace.gd", Sc.v(1.0, 7.2, 0.0), 0.0)
-	_spawn("res://scripts/equipment/condenser.gd", Sc.v(-1.0, 7.6, 0.06), 0.0)
-	_spawn("res://scripts/equipment/van.gd", Sc.v(9.6, -6.6, 0.0), -90.0)
+	var runner := JobRunner.new()
+	add_child(runner)
+	var site := runner.job.site
+	_build_environment(site)
 
 	var player := CharacterBody3D.new()
 	player.set_script(PLAYER)
 	player.name = "Player"
-	player.position = Sc.v(7.4, -6.0, 0.05)
-	player.rotation_degrees.y = 28.0
+	if site == "restaurant":
+		# Restaurant back room (sculta x 0..10, y 0..8), van in the alley behind it.
+		_spawn("res://scripts/world/restaurant.gd", Vector3.ZERO, 0.0)
+		_spawn("res://scripts/equipment/walkin_unit.gd", Sc.v(6.0, 4.4, 0.0), 0.0)
+		_spawn("res://scripts/equipment/van.gd", Sc.v(8.0, -3.6, 0.0), 0.0)
+		player.position = Sc.v(3.2, -2.6, 0.05)
+		player.rotation_degrees.y = 20.0
+	else:
+		_spawn("res://scripts/equipment/house.gd", Sc.v(0, 0, 0), 0.0)
+		_spawn("res://scripts/equipment/furnace.gd", Sc.v(1.0, 7.2, 0.0), 0.0)
+		_spawn("res://scripts/equipment/condenser.gd", Sc.v(-1.0, 7.6, 0.06), 0.0)
+		_spawn("res://scripts/equipment/mini_split_unit.gd", Vector3.ZERO, 0.0)
+		_spawn("res://scripts/equipment/van.gd", Sc.v(9.6, -6.6, 0.0), -90.0)
+		player.position = Sc.v(7.4, -6.0, 0.05)
+		player.rotation_degrees.y = 28.0
 	add_child(player)
 
 	var hud := CanvasLayer.new()
@@ -43,7 +53,7 @@ func _spawn(script_path: String, pos: Vector3, yaw_deg: float) -> Node3D:
 	return n
 
 
-func _build_environment() -> void:
+func _build_environment(site: String) -> void:
 	# Physically based sky: the sun disk, horizon haze and sky color all follow the sun.
 	var sky_mat := PhysicalSkyMaterial.new()
 	sky_mat.rayleigh_coefficient = 2.0
@@ -113,14 +123,16 @@ func _build_environment() -> void:
 
 	# Interior reflections (floors, glass, appliances).
 	var probe := ReflectionProbe.new()
-	probe.position = Sc.v(6, 4.5, 1.4)
-	probe.size = Vector3(11.6, 2.7, 8.6)
+	probe.position = Sc.v(5, 4, 1.6) if site == "restaurant" else Sc.v(6, 4.5, 1.4)
+	probe.size = Vector3(10, 3.2, 8) if site == "restaurant" else Vector3(11.6, 2.7, 8.6)
 	probe.interior = true
 	probe.box_projection = true
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
 	probe.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT
 	add_child(probe)
 
+	if site == "restaurant":
+		return
 	# The street, neighbor houses, yards, trees and grass (and the ground itself).
 	var hood := Node3D.new()
 	hood.name = "Neighborhood"

@@ -8,13 +8,12 @@ signal changed
 
 enum Step { CONNECT, RECOVER, EVACUATE, DECAY, CHARGE, DONE }
 
-const NAMEPLATE_LB := 7.75        ## 7 lb 12 oz, from the condenser's data plate.
 const RECOVER_S := 45.0
 const EVAC_TARGET := 350.0        ## Microns a good vacuum pulls down to.
 const DECAY_S := 30.0             ## Compressed decay test (a real one runs 10+ minutes).
 const DECAY_LIMIT := 500.0
 
-var sys: SplitSystem
+var sys: HvacSystem
 var step := Step.CONNECT
 var busy := false
 var progress := 0.0               ## 0..1 of the running step.
@@ -25,13 +24,21 @@ var message := ""
 var _gauges: Gauges
 
 
-func setup(system: SplitSystem, gauges: Gauges) -> void:
+func setup(system: HvacSystem, gauges: Gauges) -> void:
 	sys = system
 	_gauges = gauges
 
 
+## Nameplate charge in pounds, from the unit's data plate.
+func nameplate() -> float:
+	return sys.nameplate_lb()
+
+
+## Mini-splits have a single service port on the vapor line.
 func hoses_on() -> bool:
-	return _gauges != null and _gauges.low_port and _gauges.high_port
+	if _gauges == null or not _gauges.low_port:
+		return false
+	return _gauges.high_port or sys.kind() == "minisplit"
 
 
 func step_name() -> String:
@@ -45,7 +52,7 @@ func blocker() -> String:
 	match step:
 		Step.CONNECT, Step.RECOVER:
 			if not hoses_on():
-				return "Connect both gauge hoses (suction and liquid ports) first."
+				return "Connect your gauge hoses to the service ports first."
 			if sys.compressor_running:
 				return "Shut the system off first (thermostat OFF or pull the disconnect)."
 		Step.EVACUATE:
@@ -61,7 +68,7 @@ func start_recovery() -> void:
 	if blocker() != "" or step > Step.RECOVER:
 		return
 	step = Step.RECOVER
-	recovered_lb = NAMEPLATE_LB * sys.cycle.charge
+	recovered_lb = nameplate() * sys.cycle.charge
 	_run()
 	message = "Recovering into the recovery cylinder..."
 
@@ -86,13 +93,13 @@ func weigh_in(lb: float) -> void:
 	if blocker() != "" or step != Step.CHARGE:
 		return
 	charged_lb = lb
-	sys.charge_to(lb / NAMEPLATE_LB)
+	sys.charge_to(lb / nameplate())
 	step = Step.DONE
-	var diff := lb - NAMEPLATE_LB
+	var diff := lb - nameplate()
 	if absf(diff) <= 0.1:
 		message = "Weighed in %s. Right on the nameplate." % lb_oz(lb)
 	else:
-		message = "Weighed in %s (nameplate is %s). Check superheat and subcooling." % [lb_oz(lb), lb_oz(NAMEPLATE_LB)]
+		message = "Weighed in %s (nameplate is %s). Check superheat and subcooling." % [lb_oz(lb), lb_oz(nameplate())]
 	changed.emit()
 
 

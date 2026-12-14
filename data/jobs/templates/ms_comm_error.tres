@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="JobDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/job_def.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+id = "ms_comm_error"
+title = "Mini-split flashing E6"
+system = "minisplit"
+min_level = 4
+pay = 190
+xp = 150
+season = "heating"
+outdoor_f = 36.0
+indoor_f = 60.0
+effects = {"s3_tight": false}
+prerun_seconds = 300.0
+required_fixes = PackedStringArray("s3")
+verify = PackedStringArray("comm_dc", "hp_rise")
+mentor_intro = "Mini-split in the back bedroom is flashing E6. On CALVERN that's a communication error between the indoor and outdoor boards. Code tells you where to look, not what's broken."
+hints = PackedStringArray("The head and the outdoor unit talk over S2-S3. Set your meter to DC volts.", "Measure S2-S3 at the outdoor unit, then at the indoor unit. A signal at one end and not the other means the problem's in between.", "Power off at the disconnect, verify dead, and check the terminal screws at the head.")
+diagnosis_question = "Why are the boards not talking?"
+diagnosis_options = PackedStringArray("Failed outdoor board", "Loose S3 wire at the indoor unit", "Failed indoor board", "Low refrigerant")
+diagnosis_correct = 1
+debrief = "The S3 communication wire was loose under its screw at the indoor terminal block. The outdoor board was putting out its signal, but the head never got it, so after a minute without hearing from each other the head shut everything down and flashed E6. Measuring at both ends of the wire found it without replacing a board. Loose screws at install, and wire nicked by the line hide, are the most common causes; boards are rarely the first answer."
+notebook_unlocks = PackedStringArray("mini_split_basics", "mini_split_comm")
+complaints = PackedStringArray("Our wall heater unit is blinking E6 and blowing nothing.", "The ductless unit beeps, flashes some code and won't heat.", "Bedroom unit says E6. The manual says call a technician.")
+outdoor_range = Vector2(28, 45)

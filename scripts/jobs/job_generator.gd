@@ -13,6 +13,10 @@ const FIRST := ["Linda", "Marcus", "Priya", "Dolores", "Kevin", "Aisha", "Tom", 
 const LAST := ["Park", "Webb", "Okafor", "Hernandez", "Nguyen", "Kowalski", "Brooks", "Delgado",
 	"Fischer", "Patel", "Monroe", "Sato", "Jensen", "Romero", "Bennett", "Haddad", "Novak", "Price",
 	"Ortiz", "Lindqvist", "Coleman", "Abernathy", "Castillo", "Whitaker", "Yilmaz", "Moreau"]
+## Restaurants for walk-in calls, and the commercial strip they're on.
+const RESTAURANTS := ["Rosa's Taqueria", "Golden Wok", "Bellhaven Diner", "Little Napoli", "Smokehouse 54",
+	"Pho Saigon", "The Corner Grill", "Marigold Cafe", "Harbor Fish & Chips", "Sunrise Bagels"]
+const COMMERCIAL := ["Commerce Blvd", "Main St", "Industrial Pkwy", "Market St", "Route 9"]
 const STREETS := ["Maple Ct", "Birch Ln", "Sycamore Dr", "Larkspur Way", "Elm St", "Juniper Rd",
 	"Pinecrest Ave", "Willow Bend", "Foxtail Dr", "Cedar Hollow Rd", "Aspen Pl", "Hawthorn St"]
 
@@ -75,7 +79,7 @@ static func make_board(day: int, level: int) -> Array:
 		var total := 0.0
 		for t in templates():
 			# Mostly work you can do now, sometimes a call that's a level or two ahead.
-			if t.season == season and t.min_level <= level + (2 if i == CALLS_PER_DAY - 1 else 0):
+			if (t.season == season or t.season == "any") and t.min_level <= level + (2 if i == CALLS_PER_DAY - 1 else 0):
 				pool.append(t)
 				total += t.weight
 		if pool.is_empty():
@@ -98,6 +102,10 @@ static func make(t: JobDef, seed_value: int) -> JobDef:
 	var j: JobDef = t.duplicate(true)
 	j.customer = "%s %s" % [FIRST[rng.randi() % FIRST.size()], LAST[rng.randi() % LAST.size()]]
 	j.set_meta("address", "%d %s" % [rng.randi_range(100, 9899), STREETS[rng.randi() % STREETS.size()]])
+	if t.site == "restaurant":
+		j.set_meta("contact", j.customer)
+		j.customer = RESTAURANTS[rng.randi() % RESTAURANTS.size()]
+		j.set_meta("address", "%d %s" % [rng.randi_range(100, 2999), COMMERCIAL[rng.randi() % COMMERCIAL.size()]])
 	j.set_meta("siding", SIDING[rng.randi() % SIDING.size()])
 	j.set_meta("template", t.id)
 	j.set_meta("seed", seed_value)

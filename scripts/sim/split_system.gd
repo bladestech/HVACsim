@@ -1,13 +1,8 @@
 class_name SplitSystem
-extends RefCounted
+extends HvacSystem
 ## A residential split system: thermostat, furnace/air handler (blower, 24V transformer,
 ## control board), outdoor condenser (contactor, dual run capacitor, compressor, fan),
 ## the refrigerant cycle, and the house it conditions.
-##
-## Tools never read fields directly; they call the measure_* methods with test point ids,
-## the same way a meter only knows what is between its two probes.
-
-signal event(kind: String, data: Dictionary)
 
 const COMP_RLA := 14.1       ## Compressor rated load amps.
 const COMP_LRA := 82.0       ## Locked rotor amps.
@@ -15,23 +10,10 @@ const FAN_FLA := 1.1
 const BLOWER_FLA := 4.2
 const CAP_FAIL_RATIO := 0.5  ## Below this fraction of rated µF a motor will not start.
 
-# Phasor voltages (volts, AC). L1 and L2 are 180° apart: 240 V between, 120 V to ground.
-const V_L1 := Vector2(120, 0)
-const V_L2 := Vector2(-120, 0)
-const V_GND := Vector2.ZERO
-const V_R := Vector2(24, 0)  ## Transformer secondary; C is grounded at the furnace.
-
-# --- Environment ---
-var outdoor_f := 95.0
-var indoor_f := 80.0
-
 # --- Controls (player-settable) ---
 var breaker_on := true
 var disconnect_on := true
 var furnace_switch_on := true
-var tstat_mode := "cool"   ## "off", "cool" or "heat".
-var tstat_fan := "auto"    ## "auto" or "on".
-var tstat_setpoint := 72.0
 ## Installer setting: energize the reversing valve terminal in cool ("O") or in heat ("B").
 var tstat_ob := "O"
 
@@ -49,8 +31,6 @@ var cap_fan_rated := 5.0
 var cap_herm_uf := 45.0
 var cap_fan_uf := 5.0
 var contactor_coil_ok := true
-var leaks: Array[String] = []   ## Ids of leak points currently leaking.
-var leak_rate := 0.0            ## Charge fraction lost per minute while leaking.
 var condenser_panel_on := true
 var furnace_door_on := true
 var burner_door_on := true      ## Upper furnace door (burner compartment).
@@ -58,11 +38,9 @@ var rv_coil_ok := true          ## Reversing valve solenoid coil.
 var defrost_sensor_ok := true   ## Heat pump coil thermistor the defrost board reads.
 
 # --- Dynamic state ---
-var cooling_call := false
 var call_y := false
 var call_g := false
 var contactor_closed := false
-var compressor_running := false
 var compressor_stalled := false
 var overload_open := false
 var fan_running := false
@@ -72,11 +50,9 @@ var comp_amps := 0.0
 var fan_amps := 0.0
 var blower_amps := 0.0
 var cap_stored_v := 0.0         ## Charge left on the run capacitor after power is removed.
-var heating_call := false
 var call_w := false
 var ob_energized := false       ## 24 V on the thermostat's O/B wire.
 var rv_energized := false       ## Reversing valve solenoid actually pulled in.
-var defrosting := false
 var _defrost_runtime := 0.0     ## Heating runtime with a cold coil since the last defrost.
 var _defrost_time := 0.0
 var _stall_time := 0.0
@@ -86,12 +62,39 @@ var _head_heat := 0.0
 const DEFROST_INTERVAL_S := 1800.0  ## Board setting: 30 minutes of cold-coil runtime.
 const DEFROST_MAX_S := 600.0
 
-var cycle := RefrigerationCycle.new()
 var furnace := GasFurnace.new()
 
 
 func _init() -> void:
 	furnace.event.connect(func(k: String, d: Dictionary) -> void: event.emit(k, d))
+
+
+func kind() -> String:
+	return "split"
+
+
+func control_status() -> String:
+	if not cooling_call and not heating_call and call_g:
+		return "fan running"
+	return super()
+
+
+func closeout_problems(season: String) -> PackedStringArray:
+	var p := PackedStringArray()
+	if not condenser_panel_on:
+		p.append("Reinstall the outdoor unit's service panel")
+	if not furnace_door_on:
+		p.append("Reinstall the furnace blower door")
+	if not burner_door_on:
+		p.append("Reinstall the furnace burner door")
+	if not disconnect_on:
+		p.append("Put the disconnect back in")
+	if not furnace_switch_on:
+		p.append("Turn the furnace switch back on")
+	var want := "heat" if season == "heating" else "cool"
+	if tstat_mode != want or tstat_fan != "auto":
+		p.append("Set the thermostat back to %s, fan AUTO" % want.to_upper())
+	return p
 
 
 func is_heat_pump() -> bool:
@@ -171,6 +174,7 @@ func step(delta: float) -> void:
 		cycle.outdoor_airflow = 0.9
 	if not leaks.is_empty() and leak_rate > 0.0:
 		cycle.charge = maxf(0.0, cycle.charge - leak_rate * delta / 60.0)
+	cycle.restriction = scale_restriction
 	cycle.step(delta, outdoor_f, indoor_f, blower_running)
 	if defrosting:
 		cycle.melt_outdoor_frost(delta, 150.0)
@@ -328,25 +332,6 @@ func replace_capacitor(herm_uf: float, fan_uf: float) -> String:
 	return ""
 
 
-func repair_leak(point: String) -> String:
-	if not leaks.has(point):
-		return "no_leak"
-	leaks.erase(point)
-	event.emit("leak_repaired", {"point": point})
-	return ""
-
-
-func recharge() -> void:
-	cycle.charge = 1.0
-	event.emit("recharged", {})
-
-
-## Sets the charge to a weighed-in amount (fraction of nameplate) after recovery + vacuum.
-func charge_to(fraction: float) -> void:
-	cycle.charge = fraction
-	event.emit("recharged", {"fraction": fraction})
-
-
 func replace_contactor() -> String:
 	if line_power():
 		event.emit("shock", {"source": "line"})
@@ -480,15 +465,6 @@ func measure_voltage(a: String, b: String) -> float:
 	return ((pa as Vector2) - (pb as Vector2)).length()
 
 
-## True if either point has voltage on it; resistance and capacitance readings are invalid then.
-func is_live(a: String, b: String) -> bool:
-	for p in [a, b]:
-		var v: Variant = potential(p)
-		if v != null and (v as Vector2) != V_GND:
-			return true
-	return measure_voltage(a, b) > 2.0
-
-
 ## Ohms, or INF for an open circuit (meter shows OL).
 func measure_resistance(a: String, b: String) -> float:
 	if a == b:
@@ -554,6 +530,15 @@ func measure_capacitance(a: String, b: String) -> float:
 	return -1.0
 
 
+func rated_capacitance(a: String, b: String) -> float:
+	match _pair(a, b):
+		"cap.C|cap.HERM":
+			return cap_herm_rated
+		"cap.C|cap.FAN":
+			return cap_fan_rated
+	return 0.0
+
+
 func measure_amps(wire: String) -> float:
 	match wire:
 		"wire.comp_common":
@@ -580,15 +565,6 @@ func measure_microamps(a: String, b: String) -> float:
 	return -1.0
 
 
-func port_pressure(port: String) -> float:
-	match port:
-		"port.suction":
-			return cycle.suction_psig
-		"port.liquid":
-			return cycle.head_psig
-	return 0.0
-
-
 func temperature_at(point: String) -> float:
 	match point:
 		"pipe.suction":
@@ -605,15 +581,6 @@ func temperature_at(point: String) -> float:
 	return indoor_f
 
 
-## 0..1 leak detector response for a sniffer held near `point`.
-func leak_strength(point: String) -> float:
-	return 1.0 if leaks.has(point) and cycle.charge > 0.05 else 0.0
-
-
-func _pair(a: String, b: String) -> String:
-	return a + "|" + b if a < b else b + "|" + a
-
-
 # ------------------------------------------------------------------ faults
 
 ## True when the system runs in the thermostat's mode and nothing is wrong with it.
@@ -627,17 +594,3 @@ func healthy() -> bool:
 	if tstat_mode == "heat":
 		return cycle.mode == "heat" and cycle.outdoor_frost < 0.3 and defrost_sensor_ok
 	return cycle.mode == "cool" and cycle.ice < 0.05
-
-
-## Applies a dictionary of property overrides, e.g. {"filter_restriction": 0.85, "cycle.charge": 0.7}.
-func apply_effects(effects: Dictionary) -> void:
-	for key: String in effects:
-		var value: Variant = effects[key]
-		if key.begins_with("cycle."):
-			cycle.set(key.substr(6), value)
-		elif key.begins_with("furnace."):
-			furnace.set(key.substr(8), value)
-		elif key == "leaks":
-			leaks.assign(value)
-		else:
-			set(key, value)

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="JobDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/job_def.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+id = "ms_thermistor"
+title = "Mini-split flashing E1"
+system = "minisplit"
+min_level = 5
+pay = 210
+xp = 160
+season = "cooling"
+outdoor_f = 91.0
+indoor_f = 82.0
+effects = {"coil_thermistor_ok": false}
+prerun_seconds = 120.0
+required_fixes = PackedStringArray("thermistor")
+verify = PackedStringArray("ms_dt")
+mentor_intro = "Back bedroom mini-split, flashing E1. CALVERN's chart says indoor coil sensor. Prove it before you replace it."
+hints = PackedStringArray("The indoor board reads the coil temperature with a thermistor: a resistor that changes with temperature, about 10k at 77 °F.", "Power off, front panel up, and read the thermistor plug pins in ohms.", "OL means the sensor is open. Replace it and clip the new one into the same well on the coil.")
+diagnosis_question = "What's behind the E1 code?"
+diagnosis_options = PackedStringArray("Failed indoor board", "Open indoor coil thermistor", "Loose communication wire", "Dirty filters")
+diagnosis_correct = 1
+debrief = "The indoor coil thermistor had failed open. The board couldn't read the coil temperature, so it locked out the system and flashed E1 to protect against a frozen coil. Measuring the sensor first (OL instead of about 10k) proved the code was telling the truth. Codes point at a circuit; your meter proves which part failed."
+notebook_unlocks = PackedStringArray("mini_split_basics", "thermistors")
+complaints = PackedStringArray("The bedroom AC unit flashes E1 and won't do anything.", "Ductless unit shows E1 and blows room air.", "Wall unit is dead except for a blinking E1.")
+outdoor_range = Vector2(86, 98)

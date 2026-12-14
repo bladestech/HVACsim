@@ -33,11 +33,15 @@ var _steam: CPUParticles3D
 
 
 func _ready() -> void:
-	sys = SystemHost.find(self).system
-	_model = (MODEL_HP if sys.is_heat_pump() else MODEL).instantiate()
+	sys = SystemHost.find(self).system as SplitSystem
+	_model = (MODEL_HP if sys and sys.is_heat_pump() else MODEL).instantiate()
 	add_child(_model)
 	Materials.apply(_model)
 	_bodies = Sc.add_collision(_model, NO_COLLISION)
+	if sys == null:
+		# Today's job is on another system: this unit is just part of the scenery.
+		set_process(false)
+		return
 	_fan = _model.get_node("fan")
 	_compressor = _model.get_node("compressor")
 	_panel = _model.get_node("service_panel")
@@ -135,6 +139,32 @@ func _build_hotspots() -> void:
 		m.set_meta("leak_id", leak[0])
 		m.add_to_group("leak_points")
 		add_child(m)
+
+	# Brazed joints where the line set meets the unit's stub tubes.
+	for j in [["joint.suction", "Brazed joint, suction line", Sc.v(0.70, -0.16, 0.12)],
+			["joint.liquid", "Brazed joint, liquid line", Sc.v(0.68, -0.26, 0.20)]]:
+		var jh := Hotspot.make(self, j[0], j[1], PackedStringArray(["action"]), j[2], 0.02)
+		jh.action = _braze_action.bind(String(j[0]))
+
+
+func _braze_action(point: String) -> Dictionary:
+	if not sys.leaks.has(point):
+		return {"text": "Inspect the joint", "tool": "",
+			"do": func() -> void: Events.notify("Clean silver fillet all the way around. No oil stain, no green crust.")}
+	if not GameState.owns("torch_kit"):
+		return {"text": "Inspect the joint", "tool": "",
+			"do": func() -> void: Events.notify("An oily, dirty ring around the joint. Oil travels with refrigerant, so oil stains mark leaks.")}
+	var n2 := GameState.owns("nitrogen")
+	return {"text": "Braze the joint" + (" (nitrogen flowing)" if n2 else " (no nitrogen)"), "tool": "",
+		"do": func() -> void:
+			var r := sys.braze_joint(point, n2)
+			if r == "pressurized":
+				Events.notify("Not with refrigerant in it. Heat on a charged line blows molten filler out of the joint and breaks the refrigerant down into toxic acid fumes. Recover first.")
+			elif r == "":
+				var player := get_tree().get_first_node_in_group("player")
+				if player:
+					player.use_part("brazing_rod")
+				Events.notify("Joint cleaned with emery cloth and brazed: the 15% silver rod flowed in a full fillet." + (" Nitrogen sweeping through at 3 SCFH." if n2 else ""))}
 
 
 ## Heat pump extras: reversing valve coil, defrost board and its coil sensor, frost and steam.

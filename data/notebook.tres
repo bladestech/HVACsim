@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="NotebookDef" load_steps=25 format=3]
+[gd_resource type="Resource" script_class="NotebookDef" load_steps=33 format=3]
 
 [ext_resource type="Script" path="res://scripts/jobs/notebook_def.gd" id="1_nb"]
 [ext_resource type="Script" path="res://scripts/jobs/note_def.gd" id="2_note"]
@@ -330,6 +330,115 @@ body = "Now that you're certified, a charge job goes like this:
 6. Run it and confirm superheat and subcooling.
 
 Ray's old saying: you can't measure your way out of a guess. Weigh it in."
+[sub_resource type="Resource" id="n_wic"]
+script = ExtResource("2_note")
+id = "walkin_basics"
+title = "Walk-in coolers"
+category = "Refrigeration"
+body = "A walk-in cooler is an insulated box held at 35 to 38 °F. Food safety rules say 41 °F or colder, so a warm walk-in is an emergency for a restaurant.
+
+The parts:
+- Condensing unit (often on top of the box or on the roof): compressor, condenser coil and fan, a receiver tank that stores liquid, and a sight glass.
+- Unit cooler (the evaporator, on the ceiling inside): the coil and its fans, with an expansion valve feeding it.
+- Temperature controller: turns the condensing unit on and off around the setpoint.
+- Defrost time clock: stops cooling a few times a day so the coil can shed frost.
+
+It runs on R-404A at much lower pressures than a house AC: the coil boils at about 20 to 28 °F, around 50 to 65 psig, with the box at 36."
+
+[sub_resource type="Resource" id="n_sg"]
+script = ExtResource("2_note")
+id = "sight_glass"
+title = "The sight glass"
+category = "Refrigeration"
+body = "A small window in the liquid line, right after the receiver. With the unit running you should see clear, solid liquid.
+
+- Clear: liquid is filling the line. Good.
+- Bubbles or foam: vapor in the liquid line. On a system with a receiver that usually means it's short of charge. It can also be a restriction just before the glass.
+- The colored dot in the middle is a moisture indicator: green is dry, yellow means moisture got into the system.
+
+A sight glass is a clue, not a charging method. Confirm with superheat and subcooling before you add or remove anything. Bubbles are normal for a few seconds at startup."
+
+[sub_resource type="Resource" id="n_dtc"]
+script = ExtResource("2_note")
+id = "defrost_timer"
+title = "Defrost on walk-ins"
+category = "Refrigeration"
+body = "The coil in a walk-in cooler runs below freezing, so moisture from the box air freezes on its fins. Frost blocks airflow, and blocked airflow makes the coil colder, which makes more frost.
+
+A medium-temperature cooler (box above 32 °F) uses off-cycle defrost: a time clock stops the compressor several times a day, typically 4 times for 30 to 40 minutes. The evaporator fans keep blowing 36 °F box air across the coil and melt the frost.
+
+The time clock has a 24-hour dial with pins for each defrost. If the clock motor dies, the dial stops, no defrost ever starts, and the coil ices solid. Turning the dial by hand to a pin forces a defrost: handy after a repair to clear ice."
+
+[sub_resource type="Resource" id="n_hpc"]
+script = ExtResource("2_note")
+id = "high_pressure_control"
+title = "High-pressure control"
+category = "Electrical"
+body = "A pressure switch on the discharge side, wired in series with the contactor coil. If head pressure climbs too high, it opens and the compressor stops.
+
+Many reset by themselves once the pressure drops. That causes short cycling: run, trip, rest, run again. The unit isn't broken, it's protecting itself from something else:
+- Dirty or blocked condenser coil (the most common).
+- Failed condenser fan or capacitor.
+- Overcharge or air in the system.
+- Hot discharge air being drawn back in.
+
+Find the reason the head pressure is high. Never jumper out a safety."
+
+[sub_resource type="Resource" id="n_ms"]
+script = ExtResource("2_note")
+id = "mini_split_basics"
+title = "Mini-splits"
+category = "Heat pumps"
+body = "A ductless mini-split is a heat pump with no ductwork: a wall-mounted head in the room and a small outdoor unit, joined by a line set and a 3-wire interconnect.
+
+They're inverter units: the compressor changes speed instead of turning on and off. Far from setpoint it runs fast; near setpoint it slows down. So a smaller temperature split near setpoint is normal.
+
+Things that are different from a central system:
+- Filters are mesh screens in the head. Rinse them, don't replace them.
+- The blower is a long squirrel-cage wheel that cakes with dirt and kills airflow.
+- There's usually one service port, on the large vapor line. In heat mode that line carries hot gas, so the gauge reads high-side pressure.
+- The board shows error codes. Look up the code for the brand, then prove it with your meter."
+
+[sub_resource type="Resource" id="n_msc"]
+script = ExtResource("2_note")
+id = "mini_split_comm"
+title = "Mini-split communication"
+category = "Electrical"
+body = "The 3-wire interconnect on most mini-splits:
+- S1 and S2: 240 V AC power from the outdoor unit to the head.
+- S2 and S3: the communication signal, a DC voltage that jumps around as the boards talk.
+
+Read S2 to S3 on DC volts. A bouncing reading means they're talking. A steady voltage at one end and nothing at the other means the wire between them is broken or loose.
+
+Most communication codes are wiring, not boards: loose screws, a nicked wire, a splice in the line hide, or the wrong wire on the wrong terminal. Always check both ends before condemning a board, and never use spliced or undersized interconnect wire."
+
+[sub_resource type="Resource" id="n_th"]
+script = ExtResource("2_note")
+id = "thermistors"
+title = "Thermistors"
+category = "Electrical"
+body = "A thermistor is a resistor that changes with temperature. Boards use them to read coil, air and pipe temperatures.
+
+Most HVAC thermistors are NTC 10k: about 10,000 ohms at 77 °F, more resistance when colder, less when warmer. The manufacturer's chart lists ohms for each temperature.
+
+To test one: power off, unplug it from the board, and read the two pins in ohms. Compare against the chart for the temperature it's sitting at.
+- OL: open. The board sees nonsense and throws a code.
+- Near zero: shorted.
+- Way off the chart: drifted. Also bad."
+
+[sub_resource type="Resource" id="n_bz"]
+script = ExtResource("2_note")
+id = "brazing_nitrogen"
+title = "Brazing with nitrogen"
+category = "Refrigeration"
+body = "Copper joints in refrigeration are brazed, not soldered: the filler (a copper-phosphorus rod with some silver) melts around 1,300 to 1,500 °F and makes a joint strong enough for high-side pressures.
+
+Rules:
+- Never braze on a charged system. Recover first. Heat on refrigerant breaks it down into toxic acids.
+- Flow dry nitrogen through the pipe while you braze, a low trickle of about 2 to 5 SCFH. Without it, oxygen inside the hot copper forms black oxide scale. Those flakes break loose later and plug metering devices, filter driers and screens.
+- Clean the joint, heat the pipe evenly, and let the rod flow into the joint by capillary action. Don't melt it with the flame.
+- After: pressure test with nitrogen, evacuate below 500 microns, prove it holds, weigh in the charge."
+
 [resource]
 script = ExtResource("1_nb")
-notes = Array[ExtResource("2_note")]([SubResource("n_tools"), SubResource("n_pt"), SubResource("n_air"), SubResource("n_ice"), SubResource("n_dt"), SubResource("n_meter"), SubResource("n_24v"), SubResource("n_cap"), SubResource("n_safety"), SubResource("n_sh"), SubResource("n_sc"), SubResource("n_txv"), SubResource("n_leak"), SubResource("n_lra"), SubResource("n_gas"), SubResource("n_fs"), SubResource("n_led"), SubResource("n_ps"), SubResource("n_hp"), SubResource("n_rv"), SubResource("n_df"), SubResource("n_rules")])
+notes = Array[ExtResource("2_note")]([SubResource("n_tools"), SubResource("n_pt"), SubResource("n_air"), SubResource("n_ice"), SubResource("n_dt"), SubResource("n_meter"), SubResource("n_24v"), SubResource("n_cap"), SubResource("n_safety"), SubResource("n_sh"), SubResource("n_sc"), SubResource("n_txv"), SubResource("n_leak"), SubResource("n_lra"), SubResource("n_gas"), SubResource("n_fs"), SubResource("n_led"), SubResource("n_ps"), SubResource("n_hp"), SubResource("n_rv"), SubResource("n_df"), SubResource("n_rules"), SubResource("n_wic"), SubResource("n_sg"), SubResource("n_dtc"), SubResource("n_hpc"), SubResource("n_ms"), SubResource("n_msc"), SubResource("n_th"), SubResource("n_bz")])

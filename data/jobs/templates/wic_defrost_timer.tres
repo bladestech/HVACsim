@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="JobDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/job_def.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+id = "wic_defrost_timer"
+title = "Walk-in iced up"
+system = "walkin"
+site = "restaurant"
+min_level = 6
+pay = 340
+xp = 240
+season = "any"
+outdoor_f = 82.0
+indoor_f = 46.0
+effects = {"defrost_timer_ok": false, "clock_s": 2000.0}
+prerun_seconds = 50400.0
+required_fixes = PackedStringArray("defrost_timer", "coil_defrost")
+verify = PackedStringArray("box_temp")
+mentor_intro = "Walk-in cooler, box is warm and the cook says the coil is a block of ice. Ice is a symptom. Find out why it never defrosted."
+hints = PackedStringArray("The defrost time clock is on the wall by the box. It should turn: does the dial move? Is the time of day on it right?", "A clock whose dial doesn't move never starts a defrost. Check for 120 V at the clock motor, then the motor itself.", "Power off, replace the time clock, set the time of day, then turn the dial to a defrost pin to clear the coil.")
+diagnosis_question = "Why did the coil ice up?"
+diagnosis_options = PackedStringArray("Evaporator fan failed", "Defrost time clock stopped", "Low refrigerant charge", "Door left open overnight")
+diagnosis_correct = 1
+debrief = "The defrost time clock's motor had died, so the dial stopped and no defrost was ever started. A medium-temp walk-in runs its coil below freezing and depends on regular off-cycle defrosts to clear the frost. Without them, frost built into solid ice, airflow dropped and the box warmed up. A new clock, set to the right time, with a manual defrost to clear the ice, fixed it."
+notebook_unlocks = PackedStringArray("walkin_basics", "defrost_timer")
+complaints = PackedStringArray("The fan thing inside the walk-in is covered in ice and the box is warm.", "Our cooler is at 46 and there's ice all over the unit on the ceiling.", "Walk-in won't stay cold. Ice everywhere on the evaporator.")
+outdoor_range = Vector2(76, 88)

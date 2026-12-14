@@ -1,9 +1,9 @@
 class_name SystemHost
 extends Node
-## Owns the SplitSystem for the current job site and steps it at a fixed rate.
+## Owns the HvacSystem for the current job site and steps it at a fixed rate.
 ## Equipment and tools find it through the "system_host" group.
 
-var system := SplitSystem.new()
+var system: HvacSystem = SplitSystem.new()
 ## Sim speed multiplier (1 = real time). The mentor fast-forwards waits like thawing.
 var time_scale := 1.0
 

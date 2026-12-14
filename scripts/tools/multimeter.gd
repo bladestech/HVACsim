@@ -3,7 +3,7 @@ extends Tool
 ## Digital multimeter: AC volts, ohms, capacitance and DC microamps. Red and black probes go on test points.
 ## In µA mode the meter goes IN SERIES: red on the flame sensor rod, black on its board lead.
 
-const MODES := ["V", "Ω", "µF", "µA"]
+const MODES := ["V", "V DC", "Ω", "µF", "µA"]
 
 var mode := 0
 var red := ""
@@ -68,6 +68,8 @@ func _display() -> String:
 			var v := sys.measure_voltage(red, black)
 			var dc := not sys.load_power() and v > 1.0 and red.begins_with("cap.") and black.begins_with("cap.")
 			return "%s V %s" % [fmt(v, 1), "DC" if dc else "AC"]
+		"V DC":
+			return "%s V DC" % fmt(sys.measure_dc_voltage(red, black), 1)
 		"Ω":
 			if sys.is_live(red, black):
 				return "[color=#ff5050]LIVE - turn power off[/color]"
@@ -100,6 +102,9 @@ func emit_readings() -> void:
 		"V":
 			data.value = sys.measure_voltage(red, black)
 			Events.reading_taken.emit("voltage", data)
+		"V DC":
+			data.value = sys.measure_dc_voltage(red, black)
+			Events.reading_taken.emit("dc_voltage", data)
 		"Ω":
 			if not sys.is_live(red, black):
 				data.value = sys.measure_resistance(red, black)

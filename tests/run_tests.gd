@@ -20,6 +20,10 @@ func _init() -> void:
 	_test_heat_pump()
 	_test_ob_setting()
 	_test_defrost()
+	_test_walkin()
+	_test_walkin_faults()
+	_test_minisplit()
+	_test_brazing()
 	print("\n%d/%d checks passed" % [_checks - _fails, _checks])
 	quit(1 if _fails > 0 else 0)
 
@@ -31,7 +35,7 @@ func check(cond: bool, msg: String) -> void:
 		print("  FAIL: ", msg)
 
 
-func run(sys: SplitSystem, seconds: float, dt := 0.1) -> void:
+func run(sys: HvacSystem, seconds: float, dt := 0.1) -> void:
 	var t := 0.0
 	while t < seconds:
 		sys.step(dt)
@@ -291,3 +295,190 @@ func _test_defrost() -> void:
 		waited += 1.0
 	print("  forced defrost took %.0f s" % waited)
 	check(b.cycle.outdoor_frost < 0.05, "forced defrost clears the coil")
+
+
+# ------------------------------------------------------------------ walk-in cooler
+
+func wic_report(name: String, w: WalkInCooler) -> void:
+	var c := w.cycle
+	print("%s: box %.1f°F | suction %.0f psig (%.0f°F) SH %.1f | head %.0f psig (%.0f°F) SC %.1f | comp %.1fA | ice %.2f | glass %.2f | %s" % [
+		name, w.indoor_f, c.suction_psig, c.evap_sat_f(), c.superheat_f, c.head_psig, c.cond_sat_f(),
+		c.subcooling_f, w.comp_amps, c.ice, c.sight_glass_bubbles, w.control_status()])
+
+
+func _test_walkin() -> void:
+	print("Walk-in cooler")
+	check(absf(Refrigerant.sat_pressure("R-404A", 20.0) - 55.6) < 0.1, "R-404A 20°F = 55.6 psig")
+	var w := WalkInCooler.new()
+	w.indoor_f = 45.0
+	w.clock_s = WalkInCooler.DEFROST_LENGTH_S + 10.0
+	run(w, 60.0)
+	wic_report("  pulling down", w)
+	check(w.compressor_running, "compressor runs when the box is warm")
+	check(absf(w.cycle.evap_sat_f() - (w.indoor_f - 10.0)) < 3.0, "coil runs ~10°F below the box (%.0f°F)" % w.cycle.evap_sat_f())
+	check(w.cycle.head_psig > 210.0 and w.cycle.head_psig < 280.0, "head 210-280 psig in an 80°F room")
+	check(w.cycle.superheat_f > 5.0 and w.cycle.superheat_f < 12.0, "superheat 5-12")
+	check(w.cycle.sight_glass_bubbles < 0.1, "sight glass clear")
+	run(w, 1500.0)
+	wic_report("  after 25 min", w)
+	check(w.indoor_f < 38.5, "box pulls down to setpoint in ~25 game minutes")
+	# A day of cycling with defrosts keeps the coil clear.
+	run(w, 24.0 * 3600.0, 1.0)
+	wic_report("  after a day", w)
+	check(w.cycle.ice < 0.5, "defrost keeps the coil clear (ice %.2f)" % w.cycle.ice)
+	check(w.indoor_f < 40.0, "box holds temperature over a day")
+	check(w.healthy() or w.defrosting, "healthy after a day")
+	check(w.measure_voltage("cu.L1", "cu.L2") > 230.0, "240 V at the condensing unit")
+
+
+func _test_walkin_faults() -> void:
+	print("Walk-in faults")
+	var w := WalkInCooler.new()
+	w.evap_fan_2_ok = false
+	w.indoor_f = 38.0
+	run(w, 4.0 * 3600.0, 0.5)
+	wic_report("  one evap fan dead", w)
+	check(w.indoor_f > 40.0, "box runs warm with one evaporator fan")
+	check(w.measure_voltage("efm2.1", "efm2.2") > 100.0 and w.measure_amps("wire.evap_fan_2") < 0.1, "dead fan: 120 V, no amps")
+	w.evap_switch_on = false
+	check(is_inf(w.measure_resistance("efm2.1", "efm2.2")), "dead fan winding reads open")
+	check(w.replace_evap_fan(2) == "", "fan replaced with the switch off")
+	w.evap_switch_on = true
+	check(w.cycle.ice > 0.5, "coil iced up while a fan was out")
+	w.advance_to_defrost()
+	run(w, 5400.0, 0.5)
+	wic_report("  fan replaced + defrost", w)
+	check(w.indoor_f < 39.0 and w.cycle.ice < 0.1, "box recovers after the fan swap and a defrost")
+
+	var d := WalkInCooler.new()
+	d.cond_coil_dirt = 0.85
+	d.indoor_f = 40.0
+	d.clock_s = WalkInCooler.DEFROST_LENGTH_S + 10.0
+	var trips := [0]
+	d.event.connect(func(k: String, _x: Dictionary) -> void:
+		if k == "hp_trip":
+			trips[0] += 1)
+	run(d, 1800.0, 0.25)
+	wic_report("  dirty condenser", d)
+	check(trips[0] >= 2, "high-pressure control short-cycles (%d trips)" % trips[0])
+	check(d.indoor_f > 38.0, "box warm with a dirty condenser")
+	d.disconnect_on = false
+	check(d.clean_condenser() == "", "condenser cleaned with power off")
+	d.disconnect_on = true
+	run(d, 900.0, 0.25)
+	wic_report("  coil cleaned", d)
+	check(d.cycle.head_psig < 290.0 and not d.hp_tripped, "head pressure normal after cleaning")
+
+	var tm := WalkInCooler.new()
+	tm.defrost_timer_ok = false
+	tm.clock_s = WalkInCooler.DEFROST_LENGTH_S + 10.0
+	run(tm, 30.0 * 3600.0, 1.0)
+	wic_report("  dead defrost clock", tm)
+	check(tm.cycle.ice > 0.7, "coil ices solid without defrosts")
+	check(tm.indoor_f > 41.0, "box warm with an iced coil")
+	tm.disconnect_on = false
+	check(tm.replace_defrost_timer() == "", "timer replaced with power off")
+	tm.disconnect_on = true
+	check(tm.advance_to_defrost() == "" and tm.defrosting == false, "dial advanced into defrost")
+	run(tm, 1.0)
+	check(tm.defrosting, "defrost running")
+	run(tm, WalkInCooler.DEFROST_LENGTH_S, 1.0)
+	wic_report("  after manual defrost", tm)
+	check(tm.cycle.ice < 0.1, "coil clear after a defrost (%.2f)" % tm.cycle.ice)
+
+	var lc := WalkInCooler.new()
+	lc.cycle.charge = 0.7
+	lc.indoor_f = 42.0
+	lc.clock_s = WalkInCooler.DEFROST_LENGTH_S + 10.0
+	run(lc, 120.0)
+	wic_report("  low charge", lc)
+	check(lc.cycle.sight_glass_bubbles > 0.5, "sight glass foams when low")
+	check(lc.cycle.superheat_f > 15.0, "high superheat when low")
+
+
+# ------------------------------------------------------------------ mini-split
+
+func ms_report(name: String, m: MiniSplit) -> void:
+	var c := m.cycle
+	print("%s: room %.1f°F | port %.0f psig | SH %.1f | speed %.2f | %.1fA | dT %.1f | code '%s' | %s" % [
+		name, m.indoor_f, m.port_pressure("port.suction"), c.superheat_f, c.speed, m.comp_amps,
+		c.delta_t_f, m.error_code, m.control_status()])
+
+
+func _test_minisplit() -> void:
+	print("Mini-split")
+	var m := MiniSplit.new()
+	run(m, 120.0)
+	ms_report("  cooling", m)
+	check(m.compressor_running and m.cycle.speed > 0.9, "inverter at full speed when the room is warm")
+	check(m.cycle.delta_t_f > 15.0, "good split at full speed")
+	run(m, 1800.0, 0.25)
+	ms_report("  settled", m)
+	check(m.cycle.speed < 0.7 and m.compressor_running, "inverter slows down near setpoint instead of cycling")
+	check(absf(m.indoor_f - 72.0) < 1.5, "holds the setpoint")
+	var dc := m.measure_dc_voltage("msi.S2", "msi.S3")
+	check(dc > 7.0 and dc < 23.0, "comm signal on S2-S3 at the head (%.1f V DC)" % dc)
+	check(absf(m.measure_voltage("msi.S1", "msi.S2") - 240.0) < 1.0, "240 V AC on S1-S2")
+
+	var e := MiniSplit.new()
+	e.s3_tight = false
+	run(e, 90.0)
+	ms_report("  loose S3", e)
+	check(e.error_code == "E6", "E6 communication error")
+	check(not e.compressor_running, "outdoor unit stops on a comm error")
+	check(e.measure_dc_voltage("ms.S2", "ms.S3") > 20.0 and e.measure_dc_voltage("msi.S2", "msi.S3") < 1.0, "steady at the outdoor block, nothing at the head")
+	e.disconnect_on = false
+	check(e.tighten_s3() == "", "S3 retightened with power off")
+	e.disconnect_on = true
+	run(e, 60.0)
+	check(e.error_code == "" and e.compressor_running, "runs again")
+
+	var th := MiniSplit.new()
+	th.coil_thermistor_ok = false
+	run(th, 30.0)
+	check(th.error_code == "E1" and not th.compressor_running, "E1 coil thermistor")
+	check(is_inf(th.measure_resistance("msi.th1", "msi.th2")), "open thermistor reads OL")
+
+	var h := MiniSplit.new()
+	h.outdoor_f = 35.0
+	h.indoor_f = 62.0
+	h.tstat_mode = "heat"
+	h.tstat_setpoint = 70.0
+	run(h, 180.0)
+	ms_report("  heating", h)
+	check(h.port_pressure("port.suction") > 250.0, "vapor port reads high side in heat mode")
+	check(h.temperature_at("air.supply") - h.indoor_f > 15.0, "warm air in heat mode")
+
+	var f := MiniSplit.new()
+	f.filter_dirt = 0.9
+	run(f, 300.0)
+	ms_report("  dirty filters", f)
+	check(not f.healthy(), "dirty filters flagged")
+	f.front_panel_open = true
+	f.clean_filters()
+	f.disconnect_on = false
+	check(f.clean_coil() == "", "coil cleaned")
+	f.disconnect_on = true
+	f.front_panel_open = false
+	run(f, 300.0)
+	check(f.healthy(), "healthy after cleaning")
+
+
+func _test_brazing() -> void:
+	print("Brazing")
+	var s := SplitSystem.new()
+	s.leaks.assign(["joint.liquid"])
+	check(s.braze_joint("joint.liquid", true) == "pressurized", "can't braze a charged system")
+	s.cycle.charge = 0.0
+	check(s.braze_joint("joint.liquid", false) == "" and s.leaks.is_empty(), "joint brazed")
+	s.charge_to(1.0)
+	run(s, 120.0)
+	report("  brazed without nitrogen", s)
+	check(s.cycle.superheat_f > 25.0 and not s.healthy(), "oxide scale restricts the TXV (high superheat)")
+	var ok := SplitSystem.new()
+	ok.leaks.assign(["joint.liquid"])
+	ok.cycle.charge = 0.0
+	ok.braze_joint("joint.liquid", true)
+	ok.charge_to(1.0)
+	run(ok, 120.0)
+	check(ok.healthy(), "nitrogen purge: system healthy after the repair")

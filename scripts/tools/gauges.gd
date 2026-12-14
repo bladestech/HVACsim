@@ -71,11 +71,11 @@ func hint(h: Hotspot) -> String:
 
 
 func readout() -> String:
-	var s := "[b]DIGITAL MANIFOLD[/b]   %s\n" % RefrigerationCycle.REFRIGERANT
+	var s := "[b]DIGITAL MANIFOLD[/b]   %s\n" % sys.refrigerant()
 	s += "[color=#5aa0ff]LOW [/color] "
 	if low_port:
 		var p := sys.port_pressure("port.suction")
-		var sat := Refrigerant.sat_temp(RefrigerationCycle.REFRIGERANT, p)
+		var sat := Refrigerant.sat_temp(sys.refrigerant(), p)
 		s += "[font_size=28]%s[/font_size] psig   evap %s°F\n" % [fmt(p, 1), fmt(sat, 1)]
 		if suction_clamp:
 			var t := sys.temperature_at("pipe.suction")
@@ -87,7 +87,7 @@ func readout() -> String:
 	s += "[color=#ff5a5a]HIGH[/color] "
 	if high_port:
 		var p2 := sys.port_pressure("port.liquid")
-		var sat2 := Refrigerant.sat_temp(RefrigerationCycle.REFRIGERANT, p2)
+		var sat2 := Refrigerant.sat_temp(sys.refrigerant(), p2)
 		s += "[font_size=28]%s[/font_size] psig   cond %s°F\n" % [fmt(p2, 1), fmt(sat2, 1)]
 		if liquid_clamp:
 			var t2 := sys.temperature_at("pipe.liquid")
@@ -104,11 +104,11 @@ func emit_readings() -> void:
 		var p := sys.port_pressure("port.suction")
 		Events.reading_taken.emit("pressure", {"side": "low", "value": p})
 		if suction_clamp:
-			var sat := Refrigerant.sat_temp(RefrigerationCycle.REFRIGERANT, p)
+			var sat := Refrigerant.sat_temp(sys.refrigerant(), p)
 			Events.reading_taken.emit("superheat", {"value": sys.temperature_at("pipe.suction") - sat})
 	if high_port:
 		var p2 := sys.port_pressure("port.liquid")
 		Events.reading_taken.emit("pressure", {"side": "high", "value": p2})
 		if liquid_clamp:
-			var sat2 := Refrigerant.sat_temp(RefrigerationCycle.REFRIGERANT, p2)
+			var sat2 := Refrigerant.sat_temp(sys.refrigerant(), p2)
 			Events.reading_taken.emit("subcooling", {"value": sat2 - sys.temperature_at("pipe.liquid")})

@@ -34,11 +34,15 @@ var _blow := 0.0
 
 
 func _ready() -> void:
-	sys = SystemHost.find(self).system
+	sys = SystemHost.find(self).system as SplitSystem
 	_model = MODEL.instantiate()
 	add_child(_model)
 	Materials.apply(_model)
 	_bodies = Sc.add_collision(_model, NO_COLLISION)
+	if sys == null:
+		# Today's job is on another system: this unit is just part of the scenery.
+		set_process(false)
+		return
 	_door = _model.get_node("door_lower")
 	_burner_door = _model.get_node_or_null("door_upper")
 	_blower = _model.get_node("blower")

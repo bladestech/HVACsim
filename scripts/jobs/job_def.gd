@@ -17,6 +17,11 @@ extends Resource
 @export var season := "cooling"
 ## "gas" (AC + gas furnace) or "heat_pump".
 @export var heat_source := "gas"
+## What gets serviced: "split" (house system), "minisplit" (ductless, in the bonus room),
+## or "walkin" (restaurant walk-in cooler).
+@export var system := "split"
+## Where: "house" or "restaurant".
+@export var site := "house"
 @export var outdoor_f := 95.0
 @export var indoor_f := 80.0
 ## Property overrides applied to the SplitSystem, e.g. {"filter_restriction": 0.85}.

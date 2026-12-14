@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="JobDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/job_def.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+id = "wic_evap_fan"
+title = "Walk-in running warm"
+system = "walkin"
+site = "restaurant"
+min_level = 5
+pay = 320
+xp = 220
+season = "any"
+outdoor_f = 84.0
+indoor_f = 44.0
+effects = {"evap_fan_2_ok": false}
+prerun_seconds = 10800.0
+required_fixes = PackedStringArray("evap_fan_motor", "coil_defrost")
+verify = PackedStringArray("box_temp", "sight_glass")
+mentor_intro = "Restaurant walk-in cooler. The cook says the box is at 44 and food safety rule is 41 or under. Move fast but don't guess. Commercial work: R-404A, so different pressures than you're used to."
+hints = PackedStringArray("Step into the box and look at the evaporator on the ceiling. Are both fans turning? Is the coil white with frost?", "Switch the evaporator off at its service switch, then check the stopped motor: volts at the motor leads first, then ohms across the winding.", "Replace the fan motor, then turn the defrost clock dial to start a defrost so the coil can clear. Wait for the box to pull down.")
+diagnosis_question = "Why is the walk-in running warm?"
+diagnosis_options = PackedStringArray("Low refrigerant charge", "Failed evaporator fan motor", "Dirty condenser coil", "Door gasket leaking")
+diagnosis_correct = 1
+debrief = "One of the two evaporator fan motors had burned out (open winding). With half the airflow, the coil ran colder, iced over, and the box slowly warmed past food-safe temperatures. A new motor and a forced defrost to clear the ice brought the box back to 36. Restaurant boxes often lose a fan motor every few years: grease, moisture and nonstop running are hard on them."
+notebook_unlocks = PackedStringArray("walkin_basics", "sight_glass", "defrost_timer")
+complaints = PackedStringArray("Walk-in thermometer says 44 and climbing. We've got a dinner rush tonight.", "The walk-in feels warm and one of the fans inside is quiet.", "Our cooler won't hold temp. The health inspector is due this week.")
+outdoor_range = Vector2(78, 90)
+effect_ranges = {"indoor_f": Vector2(42, 47)}

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="JobDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/job_def.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+id = "ms_dirty_coil"
+title = "Mini-split: dirty coil and blower wheel"
+system = "minisplit"
+min_level = 4
+pay = 230
+xp = 150
+season = "cooling"
+outdoor_f = 93.0
+indoor_f = 81.0
+effects = {"filter_dirt": 0.98}
+prerun_seconds = 600.0
+required_fixes = PackedStringArray("ms_filters", "ms_coil")
+verify = PackedStringArray("ms_dt")
+mentor_intro = "Ductless head in the back bedroom. Customer says it smells musty and barely blows. Bring the coil cleaner from the van."
+hints = PackedStringArray("Washing the filters is step one, but look past them at the coil face and the blower wheel.", "A caked blower wheel moves far less air even with clean filters. Kill the power at the disconnect before you spray anything.", "Coil cleaner and a rinse bag on the coil and wheel, power back on, then measure the split.")
+diagnosis_question = "What's restricting the mini-split?"
+diagnosis_options = PackedStringArray("Filters only", "Filters, coil and blower wheel all loaded with dirt", "Low charge", "Failed indoor fan motor")
+diagnosis_correct = 1
+debrief = "Years without service left the filters, the coil face and the blower wheel blades caked. Dirt on a squirrel-cage style wheel fills the curved blades and cuts airflow sharply, so washing the filters alone wasn't enough. A cleaning with the power off, a rinse bag and coil cleaner restored airflow and capacity, and the musty smell left with the dirt."
+notebook_unlocks = PackedStringArray("mini_split_basics", "airflow_filter")
+complaints = PackedStringArray("Our wall unit smells musty and the room won't cool.", "Ductless AC is weak and there's a funky smell when it starts.", "I cleaned the filters and it still barely blows.")
+outdoor_range = Vector2(88, 99)
+effect_ranges = {"filter_dirt": Vector2(0.95, 1.0)}
