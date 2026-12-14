@@ -208,8 +208,16 @@ func _process(delta: float) -> void:
 
 	if _live_label and is_instance_valid(_live_label):
 		if _overlay_kind == "thermostat":
-			_live_label.text = "Room %.1f°F   ·   %s" % [sys.indoor_f,
-				"calling for cooling" if sys.cooling_call else ("fan running" if sys.call_g else "idle")]
+			var state := "idle"
+			if sys.cooling_call:
+				state = "calling for cooling"
+			elif sys.heating_call:
+				state = "calling for heat" + ("  ·  defrost" if sys.defrosting else "")
+			elif sys.call_g:
+				state = "fan running"
+			_live_label.text = "Room %.1f°F   ·   %s" % [sys.indoor_f, state]
+		elif _overlay_kind == "refrigerant":
+			_live_label.text = _refrigerant_text()
 
 
 func _on_mentor(text: String) -> void:
@@ -296,6 +304,7 @@ func _open(which: String) -> void:
 		"notebook": _build_notebook(box)
 		"pause": _build_pause(box)
 		"debrief": _build_debrief(box)
+		"refrigerant": _build_refrigerant(box)
 	Events.overlay_changed.emit(true)
 
 
@@ -315,13 +324,14 @@ func _close_button(box: VBoxContainer, text := "Close") -> void:
 
 func _build_thermostat(box: VBoxContainer) -> void:
 	box.custom_minimum_size = Vector2(460, 0)
-	_header(box, "Thermostat", "Digital, non-programmable. Wired R, C, Y, G, W.")
+	var hp := sys.is_heat_pump()
+	_header(box, "Thermostat", "Digital, non-programmable. Wired R, C, Y, G, " + ("O/B (heat pump)." if hp else "W (gas furnace)."))
 	_live_label = UIKit.label("", 20)
 	box.add_child(_live_label)
 	var rebuild := func() -> void: _open("thermostat")
 	var mode_row := HBoxContainer.new()
 	mode_row.add_child(UIKit.label("Mode", 17, UIKit.MUTED))
-	for m in ["off", "cool"]:
+	for m in ["off", "cool", "heat"]:
 		var b := UIKit.button(m.to_upper(), func() -> void:
 			sys.tstat_mode = m
 			rebuild.call())
@@ -338,7 +348,7 @@ func _build_thermostat(box: VBoxContainer) -> void:
 		fan_row.add_child(b)
 	box.add_child(fan_row)
 	var sp_row := HBoxContainer.new()
-	sp_row.add_child(UIKit.label("Cool to", 17, UIKit.MUTED))
+	sp_row.add_child(UIKit.label("Heat to" if sys.tstat_mode == "heat" else "Cool to", 17, UIKit.MUTED))
 	sp_row.add_child(UIKit.button("−", func() -> void:
 		sys.tstat_setpoint -= 1
 		rebuild.call()))
@@ -347,6 +357,18 @@ func _build_thermostat(box: VBoxContainer) -> void:
 		sys.tstat_setpoint += 1
 		rebuild.call()))
 	box.add_child(sp_row)
+	if hp:
+		box.add_child(HSeparator.new())
+		box.add_child(UIKit.label("Installer setup (hold MENU 5 s)", 15, UIKit.MUTED))
+		var ob_row := HBoxContainer.new()
+		ob_row.add_child(UIKit.label("Reversing valve energized in", 16, UIKit.MUTED))
+		for v in ["O", "B"]:
+			var b := UIKit.button(("O  (cooling)" if v == "O" else "B  (heating)"), func() -> void:
+				sys.set_ob(v)
+				rebuild.call())
+			b.disabled = sys.tstat_ob == v
+			ob_row.add_child(b)
+		box.add_child(ob_row)
 	_close_button(box)
 
 
@@ -385,7 +407,8 @@ func _build_van(box: VBoxContainer) -> void:
 func _build_tablet(box: VBoxContainer) -> void:
 	box.custom_minimum_size = Vector2(760, 0)
 	var j := runner.job
-	_header(box, "Work order: " + j.title, "%s  ·  Outdoor %d°F  ·  Pay $%d  ·  %d XP" % [j.customer, int(j.outdoor_f), j.pay, j.xp])
+	var where := String(j.get_meta("address", ""))
+	_header(box, "Work order: " + j.title, "%s%s  ·  Outdoor %d°F  ·  Pay $%d  ·  %d XP" % [j.customer, ("  ·  " + where) if where != "" else "", int(j.outdoor_f), j.pay, j.xp])
 	box.add_child(UIKit.rich("[color=#9aa5a6]Customer says:[/color] \"%s\"" % j.complaint, 17))
 	box.add_child(HSeparator.new())
 	box.add_child(UIKit.label(j.diagnosis_question, 19, UIKit.ACCENT_LIGHT))
@@ -416,12 +439,14 @@ func _build_tablet(box: VBoxContainer) -> void:
 		_open("tablet"))
 	hint.disabled = runner.hints_shown >= j.hints.size()
 	row.add_child(hint)
-	if runner.job.required_fixes.has("recharge"):
-		var rc := UIKit.button("Call Ray: recover & recharge", func() -> void:
+	if runner.job.required_fixes.has("recharge") and not GameState.can_do_refrigerant_work():
+		var rc := UIKit.button("Call Ray: recover & recharge (−$%d)" % JobRunner.RAY_RECHARGE_FEE, func() -> void:
 			runner.request_recharge()
 			_close())
 		rc.disabled = not runner.can_request_recharge()
 		row.add_child(rc)
+	elif GameState.can_do_refrigerant_work():
+		row.add_child(UIKit.button("Refrigerant workflow", func() -> void: _open("refrigerant")))
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
@@ -431,6 +456,95 @@ func _build_tablet(box: VBoxContainer) -> void:
 			_close()))
 	row.add_child(UIKit.button("Close", _close))
 	box.add_child(row)
+
+
+## Certified refrigerant procedure: recover, evacuate, decay test, weigh in.
+func _build_refrigerant(box: VBoxContainer) -> void:
+	box.custom_minimum_size = Vector2(640, 0)
+	var w := runner.refrigerant
+	_header(box, "Refrigerant workflow", "Recovery machine, vacuum pump, micron gauge and scale. Nameplate: %s R-410A." % RefrigerantWork.lb_oz(RefrigerantWork.NAMEPLATE_LB))
+	var steps := ["Recover", "Evacuate", "Decay test", "Weigh in charge"]
+	var s := ""
+	for i in steps.size():
+		var idx := i + 1
+		var mark := "[color=#70d080]✓[/color]" if w.step > idx else ("[color=#7fe0d8]▶[/color]" if w.step == idx or (w.step == 0 and idx == 1) else "·")
+		s += "%s %s\n" % [mark, steps[i]]
+	box.add_child(UIKit.rich(s, 18))
+	_live_label = UIKit.label("", 18)
+	box.add_child(_live_label)
+	var bar := ProgressBar.new()
+	bar.custom_minimum_size = Vector2(0, 12)
+	bar.show_percentage = false
+	bar.max_value = 1.0
+	box.add_child(bar)
+	_ref_bar = bar
+	var row := HBoxContainer.new()
+	var blocked := w.blocker()
+	match w.step:
+		RefrigerantWork.Step.CONNECT, RefrigerantWork.Step.RECOVER:
+			var b := UIKit.button("Start recovery", func() -> void:
+				w.start_recovery()
+				_open("refrigerant"))
+			b.disabled = blocked != "" or not runner.fixes.has("leak") and runner.job.required_fixes.has("leak")
+			row.add_child(b)
+			if runner.job.required_fixes.has("leak") and not runner.fixes.has("leak"):
+				box.add_child(UIKit.label("Find and fix the leak first. No point charging a leaking system.", 15, UIKit.WARN))
+		RefrigerantWork.Step.EVACUATE:
+			var b := UIKit.button("Start the vacuum pump", func() -> void:
+				w.start_evacuation()
+				_open("refrigerant"))
+			b.disabled = blocked != ""
+			row.add_child(b)
+		RefrigerantWork.Step.DECAY:
+			var b := UIKit.button("Valve off the pump: decay test", func() -> void:
+				w.start_decay_test()
+				_open("refrigerant"))
+			b.disabled = w.busy
+			row.add_child(b)
+		RefrigerantWork.Step.CHARGE:
+			for lb in [7.0, 7.75, 8.5]:
+				var b := UIKit.button("Weigh in " + RefrigerantWork.lb_oz(lb), func() -> void:
+					w.weigh_in(lb)
+					_open("refrigerant"))
+				b.disabled = blocked != ""
+				row.add_child(b)
+	if blocked != "" and not w.busy and w.step != RefrigerantWork.Step.DONE:
+		box.add_child(UIKit.label(blocked, 15, UIKit.WARN))
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(spacer)
+	row.add_child(UIKit.button("Back to work order", func() -> void: _open("tablet")))
+	row.add_child(UIKit.button("Close", _close))
+	box.add_child(row)
+	if not w.changed.is_connected(_on_refrigerant_changed):
+		w.changed.connect(_on_refrigerant_changed)
+
+
+var _ref_bar: ProgressBar
+var _ref_was_busy := false
+
+
+func _on_refrigerant_changed() -> void:
+	if _overlay_kind != "refrigerant":
+		return
+	var w := runner.refrigerant
+	if _ref_was_busy and not w.busy:
+		_ref_was_busy = false
+		_open("refrigerant")
+		return
+	_ref_was_busy = w.busy
+	if is_instance_valid(_ref_bar):
+		_ref_bar.value = w.progress if w.busy else (1.0 if w.step > RefrigerantWork.Step.CONNECT else 0.0)
+
+
+func _refrigerant_text() -> String:
+	var w := runner.refrigerant
+	var t := w.message
+	if w.step in [RefrigerantWork.Step.EVACUATE, RefrigerantWork.Step.DECAY] or (w.step == RefrigerantWork.Step.CHARGE and w.microns < 760000.0):
+		t += "\nMicron gauge: %s" % ("%d µ" % int(w.microns) if w.microns < 25000.0 else "ATM")
+	if w.step == RefrigerantWork.Step.RECOVER:
+		t += "\nRecovery cylinder: +%s" % RefrigerantWork.lb_oz(w.recovered_lb * w.progress)
+	return t
 
 
 func _build_notebook(box: VBoxContainer) -> void:
@@ -503,6 +617,10 @@ func _build_debrief(box: VBoxContainer) -> void:
 		lines += "[color=#ff7070]Safety incidents: %d[/color]\n" % r.shocks
 	if r.wrong_parts > 0:
 		lines += "[color=#ff7070]Wrong parts installed: %d[/color]\n" % r.wrong_parts
+	if r.get("ray_recharged", false):
+		lines += "Ray's recharge: [color=#ffb070]−$%d[/color] (get EPA certified and do it yourself)\n" % JobRunner.RAY_RECHARGE_FEE
+	elif r.get("self_recharged", false):
+		lines += "Refrigerant work by you: [color=#70d080]+$%d, +40 XP[/color]\n" % JobRunner.SELF_RECHARGE_BONUS
 	lines += "Parts used: $%d" % r.parts_cost
 	box.add_child(UIKit.rich(lines, 18))
 	box.add_child(HSeparator.new())

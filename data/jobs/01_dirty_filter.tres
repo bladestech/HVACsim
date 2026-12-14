@@ -28,3 +28,4 @@ Low charge can also ice a coil, so the filter isn't always the answer. That's wh
 
 Always thaw a frozen coil completely before judging the charge. Readings taken on an iced coil will lie to you."
 notebook_unlocks = PackedStringArray("airflow_filter", "frozen_coil", "delta_t", "pt_chart")
+training = true

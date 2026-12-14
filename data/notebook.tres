@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="NotebookDef" load_steps=16 format=3]
+[gd_resource type="Resource" script_class="NotebookDef" load_steps=25 format=3]
 
 [ext_resource type="Script" path="res://scripts/jobs/notebook_def.gd" id="1_nb"]
 [ext_resource type="Script" path="res://scripts/jobs/note_def.gd" id="2_note"]
@@ -199,6 +199,137 @@ body = "Number keys pick a tool. Left click uses it on what you're looking at, r
 
 Tab opens this notebook. J opens the job tablet."
 
+[sub_resource type="Resource" id="n_lra"]
+script = ExtResource("2_note")
+id = "lra_rla"
+title = "RLA and LRA"
+category = "Electrical"
+body = "Every compressor's data plate lists two currents:
+- RLA (rated load amps) is the most it should draw running normally. Ours is 14.1 A.
+- LRA (locked rotor amps) is what it pulls for a split second while starting, or the whole time if it can't turn. Ours is 72 A.
+
+A compressor that hums, pulls near LRA and trips its overload after a few seconds isn't starting. Common causes: a weak HERM capacitor (it needs the phase shift to start), low voltage, or a mechanically stuck compressor.
+
+Test the capacitor before you condemn the compressor. A $20 capacitor is the answer far more often than a $1,500 compressor."
+
+[sub_resource type="Resource" id="n_gas"]
+script = ExtResource("2_note")
+id = "gas_sequence"
+title = "Gas furnace sequence of operation"
+category = "Heating"
+body = "When the thermostat calls for heat (R to W), the board runs the same steps every time:
+1. Inducer motor starts, to pull air through the heat exchanger and up the flue.
+2. Pressure switch closes, proving the draft (about 15 s of prepurge).
+3. Hot surface igniter heats until it glows orange (about 17 s).
+4. Gas valve opens, burners light (a 4 second trial for ignition).
+5. Flame sensor proves the flame. If it doesn't, the valve closes.
+6. About 30 seconds later, the blower starts to push the heat into the house.
+
+When the call ends, the gas closes, the inducer postpurges, and the blower runs a while longer to pull the last heat out.
+
+Diagnosing a furnace is finding which step it stops at. Watch it, and listen."
+
+[sub_resource type="Resource" id="n_fs"]
+script = ExtResource("2_note")
+id = "flame_sensor"
+title = "Flame sensing"
+category = "Heating"
+body = "The flame sensor is a metal rod sitting in the burner flame. The board puts AC on it, and because a flame conducts in one direction better than the other, a small DC current flows through it to ground: the flame rectifies it.
+
+A healthy signal is 2 to 6 microamps (µA). Most boards need about 1 µA to believe there's a flame.
+
+Over time the rod gets coated with oxide and the signal drops. The symptom is classic: burners light, run 3 to 7 seconds, and shut off. The board retries, then locks out.
+
+Test: meter on µA DC, in SERIES between the rod and its wire. Fix: pull the rod, polish it lightly with emery cloth or fine steel wool, and reinstall. Check that the burner is grounded well too."
+
+[sub_resource type="Resource" id="n_led"]
+script = ExtResource("2_note")
+id = "led_codes"
+title = "Board LED codes"
+category = "Heating"
+body = "Furnace control boards blink a status LED. The chart is on the inside of the door.
+
+On our KESTREL furnaces:
+- Slow steady blink: normal (heartbeat).
+- Steady on: board fault.
+- 1 flash: lockout after failed ignitions.
+- 3 flashes: pressure switch didn't close.
+
+Read the code BEFORE you cycle power. Cycling power clears it, and with it your best clue."
+
+[sub_resource type="Resource" id="n_ps"]
+script = ExtResource("2_note")
+id = "pressure_switch"
+title = "Pressure switches and drains"
+category = "Heating"
+body = "A pressure switch is a safety: it closes only when the inducer pulls enough suction through the heat exchanger and flue. No proven draft, no gas.
+
+Causes of an open pressure switch:
+- Blocked flue or vent (birds, snow, ice).
+- Failed inducer motor.
+- On high-efficiency (condensing) furnaces: a plugged condensate trap. Water backs up into the inducer housing and the switch can't see suction.
+- A cracked or water-filled pressure switch hose.
+
+Never jumper a pressure switch to make the furnace run. It's there to keep carbon monoxide out of the house."
+
+[sub_resource type="Resource" id="n_hp"]
+script = ExtResource("2_note")
+id = "heat_pump"
+title = "Heat pumps"
+category = "Heat pumps"
+body = "A heat pump is an air conditioner that can run backwards. In heating, the outdoor coil becomes the evaporator and pulls heat out of the cold outdoor air, and the indoor coil becomes the condenser and gives it to the house.
+
+What's normal in heat mode:
+- Supply air is only about 20 to 30°F warmer than return. It feels lukewarm to a hand, compared to a furnace's 40-50°F rise. That's how they work, not a fault.
+- Capacity drops as it gets colder outside. Below the balance point, backup heat makes up the difference.
+- The outdoor coil runs below freezing, so frost builds up, and the unit has to defrost.
+
+Read the pressures backwards from what you're used to: the high side is now the indoor coil."
+
+[sub_resource type="Resource" id="n_rv"]
+script = ExtResource("2_note")
+id = "reversing_valve"
+title = "The reversing valve and O/B"
+category = "Heat pumps"
+body = "The reversing valve swaps the hot gas between the outdoor and indoor coils. It has a 24 V solenoid coil that's energized in only one mode:
+- O: energized in cooling. Most brands, including CALVERN.
+- B: energized in heating. A few brands do it this way.
+
+The thermostat must be set to match the outdoor unit. If it's set wrong, the system runs backwards: cooling when you ask for heat, and heating when you ask for cool.
+
+Test: in heat mode, measure across the valve coil. 24 V when the brand says it shouldn't be means a wiring or setting problem; 24 V when it should be but nothing shifts means a stuck valve or open coil (check ohms)."
+
+[sub_resource type="Resource" id="n_df"]
+script = ExtResource("2_note")
+id = "defrost"
+title = "Defrost"
+category = "Heat pumps"
+body = "In heating, the outdoor coil runs below 32°F and collects frost. Frost blocks the air, which makes the coil even colder, which makes more frost.
+
+So the defrost board, every 30 to 90 minutes of run time, checks a sensor clipped to the coil. If the coil is cold enough (around 32°F or below), it defrosts:
+- The reversing valve shifts to cooling, sending hot gas to the outdoor coil.
+- The outdoor fan stops, so the heat stays in the coil.
+- Backup heat comes on indoors so the house doesn't get a cold blast.
+- It ends when the coil sensor reads warm (around 60°F), or after 10 minutes.
+
+Steam rising off the unit during defrost is normal.
+
+A failed open sensor reads like a warm coil, so the board never defrosts, and the coil ices into a solid block. Test the sensor in ohms, unplugged. Force a defrost by shorting the TEST pins."
+
+[sub_resource type="Resource" id="n_rules"]
+script = ExtResource("2_note")
+id = "refrigerant_rules"
+title = "Doing refrigerant work right"
+category = "Refrigeration"
+body = "Now that you're certified, a charge job goes like this:
+1. Find and fix the leak. Never top off a leaking system.
+2. Recover the remaining charge into a gray-and-yellow recovery cylinder (max 80% full).
+3. Pull a vacuum below 500 microns with a vacuum pump, measured with a micron gauge at the system, not at the pump.
+4. Valve off the pump and watch: a tight, dry system holds. A rising vacuum means a leak or moisture.
+5. Weigh in the nameplate charge on a scale, as liquid for blends.
+6. Run it and confirm superheat and subcooling.
+
+Ray's old saying: you can't measure your way out of a guess. Weigh it in."
 [resource]
 script = ExtResource("1_nb")
-notes = Array[ExtResource("2_note")]([SubResource("n_tools"), SubResource("n_pt"), SubResource("n_air"), SubResource("n_ice"), SubResource("n_dt"), SubResource("n_meter"), SubResource("n_24v"), SubResource("n_cap"), SubResource("n_safety"), SubResource("n_sh"), SubResource("n_sc"), SubResource("n_txv"), SubResource("n_leak")])
+notes = Array[ExtResource("2_note")]([SubResource("n_tools"), SubResource("n_pt"), SubResource("n_air"), SubResource("n_ice"), SubResource("n_dt"), SubResource("n_meter"), SubResource("n_24v"), SubResource("n_cap"), SubResource("n_safety"), SubResource("n_sh"), SubResource("n_sc"), SubResource("n_txv"), SubResource("n_leak"), SubResource("n_lra"), SubResource("n_gas"), SubResource("n_fs"), SubResource("n_led"), SubResource("n_ps"), SubResource("n_hp"), SubResource("n_rv"), SubResource("n_df"), SubResource("n_rules")])

@@ -1,0 +1,86 @@
+# Residential split-system heat pump, 3 ton R-410A, with its wall disconnect and line set stub.
+# Z-up, meters. Origin: center of the unit's base, on the pad.
+# Front (service panel) faces -Y. Service valves face +X, toward the house wall at X = +1.0.
+# Part names are referenced from Godot (scripts/equipment/condenser.gd).
+w = 0.76
+h = 0.80
+t = 0.02
+
+base = box(w + 0.04, w + 0.04, 0.05) | align_z0(0) | mat("base_pan", color=(0.16,0.16,0.17), metallic=0.3, roughness=0.7)
+
+# Cabinet shell: open top, louvers on three sides, and an opening behind the service panel.
+_louver = box(w - 0.12, 0.05, 0.016)
+_slots = _louver | array(28, (0,0,0.025))
+cabinet = box(w, w, h) | shell(t, open_top=true) | align_z0(0.05) | cut(_slots | scale(0.66,1,1), at=(-0.122, -w/2, 0.12)) | cut(_slots, at=(0, w/2, 0.12)) | cut(_slots | rot(0,0,90), at=(-w/2, 0, 0.12)) | cut(_slots | scale(0.8,1,1) | rot(0,0,90),at=(0.38,0.06,0.12)) | cut(box(0.22, 0.06, 0.34), at=(0.22, -w/2, 0.56)) | mat("cabinet", color=(0.80,0.80,0.77), metallic=0.5, roughness=0.42)
+
+# Coil wrapped inside the cabinet, notched for the control corner.
+coil = box(w - 0.06, w - 0.06, h - 0.1) | shell(0.03, open_top=true) | align_z0(0.08) | cut(box(0.30, 0.12, 0.40), at=(0.22, -0.34, 0.56)) | mat("coil_fins", color=(0.55,0.57,0.58), metallic=0.85, roughness=0.38)
+
+top = box(w + 0.02, w + 0.02, 0.03) | cut(cyl(0.3, 0.1)) | align_z0(0.05 + h) | mat("top_cap", color=(0.17,0.17,0.18), metallic=0.3, roughness=0.6)
+grille_bars = box(0.3, 0.008, 0.008) | radial(12, r=0.15) | add(torus(0.29, 0.005)) | add(torus(0.18, 0.005)) | add(cyl(0.05, 0.02)) | align_z0(0.05 + h + 0.03) | mat("grille", color=(0.08,0.08,0.08), metallic=0.6, roughness=0.5)
+
+# Fan blades: separate part so Godot can spin it.
+fan = box(0.25, 0.07, 0.006) | rot(12, 0, 0) | radial(3, r=0.13) | add(cyl(0.04, 0.04)) | align_z0(0.05 + h - 0.06) | mat("fan_blade", color=(0.07,0.07,0.07), roughness=0.55)
+
+compressor = cyl(0.12, 0.30) | add(sphere(0.12), at=(0,0,0.15)) | align_z0(0.06) | move(-0.05, 0.08, 0) | mat("compressor", color=(0.09,0.11,0.10), roughness=0.5)
+
+# Control corner: contactor and dual run capacitor, visible with the panel off.
+control_plate = box(0.26, 0.01, 0.34) | move(0.22, -0.29, 0.56) | mat("plate", color=(0.6,0.6,0.58), metallic=0.6, roughness=0.5)
+contactor = box(0.06, 0.05, 0.08) | add(box(0.05, 0.012, 0.012), at=(0, -0.026, 0.03)) | add(box(0.05, 0.012, 0.012), at=(0, -0.026, -0.03)) | move(0.29, -0.31, 0.64) | mat("contactor", color=(0.12,0.12,0.12), roughness=0.6)
+contactor_screws = box(0.008, 0.01, 0.008) | array(2, (0.03, 0, 0)) | array(2, (0, 0, 0.06)) | move(0.275, -0.338, 0.61) | mat("brass", color=(0.78,0.6,0.28), metallic=1, roughness=0.3)
+capacitor = cyl(0.03, 0.11) | add(cyl(0.031, 0.006), at=(0,0,0.055)) | move(0.16, -0.32, 0.56) | mat("cap_can", color=(0.72,0.72,0.74), metallic=0.8, roughness=0.3)
+capacitor_terminals = box(0.008, 0.008, 0.012) | array(3, (0.016, 0, 0)) | move(0.144, -0.32, 0.621) | mat("cap_term", color=(0.85,0.85,0.85), metallic=1, roughness=0.25)
+cap_strap = torus(0.032, 0.004) | move(0.16, -0.32, 0.53) | mat("plate", color=(0.6,0.6,0.58), metallic=0.6, roughness=0.5)
+
+service_panel = box(0.24, 0.015, 0.36) | bevel(vertical, 0.004) | move(0.22, -w/2 - 0.0075, 0.56) | mat("cabinet", color=(0.80,0.80,0.77), metallic=0.5, roughness=0.42)
+rating_label = box(0.10, 0.002, 0.06) | move(0.22, -w/2 - 0.016, 0.66) | mat("label", color=(0.95,0.95,0.92), roughness=0.8)
+
+# Service valves on the +X side: small liquid, large suction.
+valve_liquid = cyl(0.012, 0.06, axis=x) | add(cyl(0.016, 0.03, axis=x), at=(0.0, 0, 0)) | add(cyl(0.007, 0.03), at=(0.01, 0, 0.02)) | move(w/2 + 0.03, -0.26, 0.20) | mat("brass", color=(0.78,0.6,0.28), metallic=1, roughness=0.3)
+valve_suction = cyl(0.02, 0.07, axis=x) | add(cyl(0.024, 0.03, axis=x), at=(0.0, 0, 0)) | add(cyl(0.007, 0.03), at=(0.01, 0, 0.03)) | move(w/2 + 0.035, -0.16, 0.12) | mat("brass", color=(0.78,0.6,0.28), metallic=1, roughness=0.3)
+
+# Line set to the house wall. Suction is insulated (can frost over), liquid is bare copper.
+line_suction = tube([(0.45, -0.16, 0.12), (0.70, -0.16, 0.12), (0.80, -0.16, 0.30), (1.02, -0.16, 0.30)], r=0.022) | mat("armaflex", color=(0.05,0.05,0.05), roughness=0.85)
+line_liquid = tube([(0.43, -0.26, 0.20), (0.68, -0.26, 0.20), (0.78, -0.26, 0.38), (1.02, -0.26, 0.38)], r=0.006) | mat("copper", color=(0.85,0.5,0.3), metallic=1, roughness=0.3)
+
+# Fused disconnect box on the house wall, and the flexible whip to the unit.
+disconnect_box = box(0.04, 0.2, 0.28) | move(0.98, 0.32, 1.25) | mat("disc_box", color=(0.45,0.47,0.46), metallic=0.5, roughness=0.5)
+disconnect_pullout = box(0.03, 0.12, 0.08) | move(0.945, 0.32, 1.28) | mat("pullout", color=(0.1,0.1,0.1), roughness=0.6)
+whip = tube([(0.98, 0.32, 1.11), (0.98, 0.32, 0.6), (0.7, 0.2, 0.42), (0.42, 0.1, 0.42)], r=0.012) | mat("whip", color=(0.25,0.25,0.25), roughness=0.6)
+
+# Folded corner rails and pitched intake blades
+posts = box(0.048,0.048,0.8) | bevel(vertical,0.008,2) | array(2,(0.73,0,0)) | array(2,(0,0.73,0)) | move(-0.365,-0.365,0.45) | mat("cabinet")
+_blades = box(0.62,0.022,0.003) | rot(32,0,0) | array(28,(0,0,0.025))
+louvers = _blades | move(0,0.384,0.12) | add(_blades | rot(0,0,90),at=(-0.384,0,0.12)) | add(_blades | scale(0.8,1,1) | rot(0,0,-90),at=(0.384,0.06,0.12)) | add(_blades | scale(0.66,1,1) | rot(0,0,180),at=(-0.122,-0.384,0.12)) | mat("cabinet",color=(0.71,0.72,0.69))
+fin_pack = box(0.007,0.006,0.69) | array(48,(0,0.01,0)) | move(0.352,-0.175,0.45) | add(box(0.004,0.007,0.69) | array(38,(0.01,0,0)),at=(-0.315,-0.352,0.45)) | mat("metal_dark",color=(0.18,0.21,0.21))
+terminal_cover = box(0.085,0.064,0.104) | bevel(all,0.01,2) | move(-0.05,-0.042,0.29) | mat("trim_black")
+refrigerant_sweeps = tube(bezier([(-0.05,0.08,0.465),(-0.05,0.08,0.68),(0.23,0.15,0.61),(0.3,0.19,0.38),(0.27,-0.26,0.2),(0.38,-0.26,0.2)]),r=0.007) | add(tube(bezier([(0.06,0.08,0.27),(0.24,0.08,0.27),(0.22,-0.16,0.12),(0.38,-0.16,0.12)]),r=0.012)) | mat("copper")
+# Fixed nameplate below the removable panel
+data_plate = box(0.185,0.004,0.103) | move(0.216,-0.382,0.275) | mat("plate",color=(0.87,0.88,0.84))
+inscription = text3d("CALVERN HEAT PUMP",height=0.011,depth=0.002) | add(text3d("CHP-36",height=0.01,depth=0.002),at=(0,-0.03,0)) | add(text3d("230V  60Hz",height=0.009,depth=0.002),at=(0,-0.047,0)) | rot(90,0,0) | move(0.216,-0.384,0.296) | mat("trim_black",color=(0.05,0.08,0.09))
+guard_rings = torus(0.065,0.0025) | add(torus(0.085,0.0025)) | add(torus(0.105,0.0025)) | add(torus(0.125,0.0025)) | add(torus(0.145,0.0025)) | add(torus(0.163,0.0025)) | add(torus(0.199,0.0025)) | add(torus(0.217,0.0025)) | add(torus(0.235,0.0025)) | add(torus(0.253,0.0025)) | add(torus(0.271,0.0025)) | add(torus(0.303,0.0025)) | move(0,0,0.895) | mat("grille",color=(0.09,0.1,0.11))
+
+# Reversing slide with a discharge stub above and three branches below.
+_branch = tube([(0,0,0),(0,0,-0.047),(0,0.015,-0.065),(0,0.056,-0.065)],r=0.006)
+reversing_valve = cyl(0.018,0.11,24,axis=x) | add(cyl(0.02,0.007,24,axis=x) | array(2,(0.101,0,0)),at=(-0.0505,0,0))
+ | add(cyl(0.006,0.04,12,axis=x),at=(0.071,0,0)) | mat("brass",color=(0.8,0.56,0.19),metallic=0.8)
+ | add(_branch | array(3,(0.032,0,0)) | mat("copper",color=(0.85,0.5,0.3),metallic=0.8),at=(-0.032,0,0))
+ | add(tube([(0,0,0.012),(0,0,0.065),(-0.02,0.024,0.085),(-0.075,0.057,0.085)],r=0.006) | mat("copper",color=(0.85,0.5,0.3),metallic=0.8))
+ | move(0.089,-0.128,0.395)
+reversing_valve_coil = box(0.028,0.033,0.033) | bevel(all,0.003) | add(box(0.014,0.012,0.018),at=(0,0,0.021)) | move(0.159,-0.128,0.395) | mat("trim_black",color=(0.08,0.09,0.1))
+accumulator = revolve([(0,0),(0.039,0),(0.039,0.013),(0.05,0.026),(0.05,0.212),(0.046,0.229),(0.033,0.24),(0.018,0.244),(0,0.244)],segs=32)
+ | add(cyl(0.052,0.007),at=(0,0,0.117)) | add(cyl(0.01,0.022) | array(2,(0.043,0,0)),at=(-0.0215,0,0.239))
+ | move(0.166,0.164,0.11) | mat("compressor",color=(0.09,0.11,0.1))
+defrost_board = box(0.093,0.006,0.087) | mat("pcb",color=(0.05,0.35,0.15))
+ | add(box(0.027,0.021,0.026) | array(2,(0.035,0,0)) | mat("contactor",color=(0.12,0.12,0.12)),at=(-0.022,-0.013,0.022))
+ | add(box(0.074,0.013,0.013) | mat("term_strip",color=(0.94,0.91,0.84)),at=(0,-0.009,-0.029))
+ | add(box(0.004,0.006,0.006) | array(7,(0.01,0,0)) | mat("brass",color=(0.8,0.56,0.19),metallic=0.8),at=(-0.03,-0.017,-0.029))
+ | move(0.258,-0.298,0.505)
+return_bends = tube([(-0.322,0.277,0.165),(-0.294,0.277,0.165),(-0.284,0.277,0.175),(-0.284,0.277,0.207),(-0.294,0.277,0.217),(-0.322,0.277,0.217)],r=0.006) | array(6,(0,0,0.093)) | mat("copper",color=(0.85,0.5,0.3),metallic=0.8)
+defrost_sensor = pipe(0.008,0.006,0.02) | cut(box(0.01,0.009,0.03),at=(-0.008,0,0)) | mat("plate",color=(0.61,0.61,0.59),metallic=0.8)
+ | add(cyl(0.005,0.026,16) | mat("trim_black",color=(0.08,0.09,0.1)),at=(0.011,0,0)) | move(-0.284,0.277,0.19)
+defrost_sensor_lead = tube([(-0.273,0.277,0.2),(-0.279,0.286,0.39),(-0.263,0.292,0.591),(0.251,0.293,0.61),(0.294,0.25,0.61),(0.298,-0.219,0.517),(0.287,-0.31,0.478)],r=0.002) | mat("whip",color=(0.24,0.25,0.26))
+# Thin frost skin on the four exposed faces, open through the control cutout.
+coil_frost = box(0.71,0.71,0.7) | cut(box(0.701,0.701,0.72)) | align_z0(0.08)
+ | cut(box(0.30,0.12,0.40),at=(0.22,-0.34,0.56)) | mat("frost",color=(0.86,0.95,1),roughness=0.96)
+

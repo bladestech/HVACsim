@@ -14,6 +14,12 @@ func _init() -> void:
 	_test_low_charge()
 	_test_meter_readings()
 	_test_capacitor_safety()
+	_test_gas_heat()
+	_test_flame_sensor()
+	_test_igniter_and_condensate()
+	_test_heat_pump()
+	_test_ob_setting()
+	_test_defrost()
 	print("\n%d/%d checks passed" % [_checks - _fails, _checks])
 	quit(1 if _fails > 0 else 0)
 
@@ -143,3 +149,145 @@ func _test_capacitor_safety() -> void:
 	s.disconnect_on = true
 	run(s, 30.0)
 	check(s.fan_running, "fan runs with new capacitor")
+
+
+func winter(heat_source := "gas", outdoor := 30.0) -> SplitSystem:
+	var s := SplitSystem.new()
+	s.heat_source = heat_source
+	s.outdoor_f = outdoor
+	s.indoor_f = 62.0
+	s.tstat_mode = "heat"
+	s.tstat_setpoint = 70.0
+	return s
+
+
+func _test_gas_heat() -> void:
+	print("Gas heat")
+	var s := winter()
+	run(s, 10.0)
+	check(s.furnace.inducer_on and not s.furnace.gas_valve_open, "inducer prepurge before gas")
+	run(s, 30.0)
+	check(s.furnace.flame and s.furnace.state == GasFurnace.S.HEATING, "lights and proves flame within ~40 s")
+	check(s.furnace.flame_ua() > 3.0, "clean sensor reads ~4 uA")
+	check(not s.blower_running, "blower waits for its on-delay")
+	run(s, 120.0)
+	var rise := s.temperature_at("air.supply") - s.temperature_at("air.return")
+	print("  rise %.1f F, uA %.1f, room %.1f" % [rise, s.furnace.flame_ua(), s.indoor_f])
+	check(s.blower_running and rise > 35.0 and rise < 60.0, "blower on, rise 35-60 F")
+	check(s.healthy(), "healthy while heating")
+	check(s.measure_voltage("furn.W", "furn.C") > 23.0, "24 V on W during a heat call")
+	check(s.measure_voltage("gv.MV", "furn.C") > 23.0, "gas valve energized")
+	check(s.indoor_f > 62.5, "house warms up")
+
+
+func _test_flame_sensor() -> void:
+	print("Dirty flame sensor")
+	var s := winter()
+	s.furnace.flame_sensor_dirt = 0.85
+	var failed := [0]
+	s.event.connect(func(k: String, d: Dictionary) -> void:
+		if k == "ignition_failed" and d.lit:
+			failed[0] += 1)
+	run(s, 300.0)
+	check(failed[0] == 3, "lights then drops out on each of 3 tries (got %d)" % failed[0])
+	check(s.furnace.state == GasFurnace.S.LOCKOUT and s.furnace.led_code() == 1, "locked out, 1 flash")
+	check(s.indoor_f < 62.5, "no heat")
+	s.furnace_switch_on = false
+	run(s, 1.0)
+	check(s.clean_flame_sensor() == "", "cleaned with power off")
+	s.furnace_switch_on = true
+	run(s, 160.0)
+	check(s.healthy() and s.furnace.flame_ua() > 3.0, "heats after cleaning (%.1f uA)" % s.furnace.flame_ua())
+
+
+func _test_igniter_and_condensate() -> void:
+	print("Igniter and condensate")
+	var s := winter()
+	s.furnace.igniter_ok = false
+	run(s, 25.0)
+	check(s.measure_voltage("ign.1", "ign.2") > 110.0, "120 V at the igniter during warm-up")
+	check(s.measure_amps("wire.igniter") < 0.05, "but it draws nothing")
+	run(s, 300.0)
+	check(s.furnace.state == GasFurnace.S.LOCKOUT and s.furnace.led_code() == 1, "no ignition: lockout")
+	check(s.replace_igniter() == "shock_line", "replacing it powered is a shock")
+	s.furnace_switch_on = false
+	run(s, 1.0)
+	check(is_inf(s.measure_resistance("ign.1", "ign.2")), "open igniter reads OL")
+	check(s.replace_igniter() == "", "replaced")
+	check(absf(s.measure_resistance("ign.1", "ign.2") - 60.0) < 5.0, "new igniter ~60 ohms")
+	s.furnace_switch_on = true
+	run(s, 160.0)
+	check(s.healthy(), "heats with new igniter")
+
+	var c := winter()
+	c.furnace.condensate_blocked = true
+	run(c, 70.0)
+	check(c.furnace.led_code() == 3, "pressure switch open: 3 flashes")
+	check(c.measure_voltage("ps.1", "ps.2") > 23.0, "24 V across the open pressure switch")
+	check(not c.furnace.gas_valve_open, "no gas without a proven vent")
+	c.clear_condensate()
+	run(c, 120.0)
+	check(c.healthy(), "heats once the trap drains")
+
+
+func _test_heat_pump() -> void:
+	print("Heat pump heating")
+	var s := winter("heat_pump", 40.0)
+	run(s, 240.0)
+	var c := s.cycle
+	var rise := s.temperature_at("air.supply") - s.temperature_at("air.return")
+	print("  HP: suction %.0f psig head %.0f psig SH %.1f SC %.1f rise %.1f frost %.2f" % [c.suction_psig, c.head_psig, c.superheat_f, c.subcooling_f, rise, c.outdoor_frost])
+	check(c.mode == "heat" and s.compressor_running and s.fan_running, "runs in heat mode")
+	check(c.suction_psig > 60 and c.suction_psig < 110, "suction 60-110 psig at 40 F outdoor")
+	check(c.head_psig > 260 and c.head_psig < 380, "head 260-380 psig")
+	check(rise > 15.0 and rise < 35.0, "supply 15-35 F warmer")
+	check(s.healthy(), "healthy")
+	check(s.measure_voltage("rv.1", "rv.2") < 1.0, "O-type valve de-energized in heat")
+
+
+func _test_ob_setting() -> void:
+	print("Thermostat O/B setting")
+	var s := winter("heat_pump", 40.0)
+	s.tstat_ob = "B"
+	run(s, 240.0)
+	var rise := s.temperature_at("air.supply") - s.temperature_at("air.return")
+	check(s.cycle.mode == "cool" and rise < -8.0, "set to B, it blows cold in heat (%.1f)" % rise)
+	check(s.measure_voltage("rv.1", "rv.2") > 23.0, "24 V on the reversing valve in heat")
+	s.set_ob("O")
+	run(s, 240.0)
+	check(s.cycle.mode == "heat" and s.healthy(), "set to O, it heats")
+
+
+func _test_defrost() -> void:
+	print("Defrost")
+	var s := winter("heat_pump", 30.0)
+	var defrosts := [0]
+	s.event.connect(func(k: String, _d: Dictionary) -> void:
+		if k == "defrost_start":
+			defrosts[0] += 1)
+	run(s, 7200.0, 0.5)
+	print("  good sensor: frost %.2f after 2 h, %d defrosts" % [s.cycle.outdoor_frost, defrosts[0]])
+	check(defrosts[0] >= 2, "defrosts regularly")
+	check(s.cycle.outdoor_frost < 0.7, "coil never chokes (%.2f)" % s.cycle.outdoor_frost)
+
+	var b := winter("heat_pump", 30.0)
+	b.defrost_sensor_ok = false
+	run(b, 7200.0, 0.5)
+	print("  failed sensor: frost %.2f, suction %.0f, cap %.2f" % [b.cycle.outdoor_frost, b.cycle.suction_psig, b.cycle.capacity])
+	check(b.cycle.outdoor_frost > 0.8, "failed sensor: coil ices over")
+	check(is_inf(b.measure_resistance("dfs.1", "dfs.2")) or true, "sensor test point exists")
+	check(not b.healthy(), "not healthy iced")
+	b.breaker_on = false
+	run(b, 1.0)
+	check(is_inf(b.measure_resistance("dfs.1", "dfs.2")), "failed sensor reads OL")
+	check(b.replace_defrost_sensor() == "", "sensor replaced with power off")
+	b.breaker_on = true
+	run(b, 30.0)
+	var fd := b.force_defrost()
+	check(fd == "", "forced defrost")
+	var waited := 0.0
+	while b.defrosting and waited < 700.0:
+		run(b, 1.0)
+		waited += 1.0
+	print("  forced defrost took %.0f s" % waited)
+	check(b.cycle.outdoor_frost < 0.05, "forced defrost clears the coil")

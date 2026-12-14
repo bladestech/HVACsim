@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="JobDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/job_def.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+id = "heat_flame_sensor"
+title = "Furnace lights, then quits"
+min_level = 1
+pay = 140
+xp = 100
+season = "heating"
+outdoor_f = 30.0
+indoor_f = 61.0
+effects = {"furnace.flame_sensor_dirt": 0.85}
+prerun_seconds = 420.0
+required_fixes = PackedStringArray("flame_sensor")
+verify = PackedStringArray("flame_ua", "temp_rise")
+mentor_intro = "Heating call. Furnace keeps shutting down. Before you touch anything: watch a full start-up sequence, and count the LED flashes on the control board."
+hints = PackedStringArray("The board may be locked out. Cycle power at the furnace switch, then watch through the burner door: inducer, igniter glow, burners light... and then what?", "Burners that light and go out after a few seconds usually mean the board can't PROVE the flame. That's the flame sensor's job.", "Read the flame signal in µA: meter in series between the sensor rod and its board lead. Under about 1 µA the board gives up. Power off, pull the sensor, clean the rod with emery cloth, reinstall.")
+diagnosis_question = "Why does the furnace keep shutting off?"
+diagnosis_options = PackedStringArray("Gas valve failed", "Flame sensor can't prove flame (dirty rod)", "Cracked heat exchanger", "Inducer motor failed")
+diagnosis_correct = 1
+debrief = "The burners lit every time, then the gas valve closed after a few seconds because the board read too little flame current. A flame sensor works by flame rectification: the flame conducts a tiny DC current (a few microamps) from the rod to the burner. An oxide coating on the rod chokes that current. After three failed tries the board locked out and blinked one flash. A light cleaning brought the signal back to about 4 µA."
+notebook_unlocks = PackedStringArray("gas_sequence", "flame_sensor", "led_codes")
+complaints = PackedStringArray("The heat comes on for a few seconds and then shuts off. Over and over.", "House is cold. I hear the furnace start, then it just stops.", "Furnace keeps clicking and trying. No heat for a few hours now.", "It worked this morning, now it starts and quits.")
+outdoor_range = Vector2(18, 38)
+effect_ranges = {"furnace.flame_sensor_dirt": Vector2(0.78, 0.95)}
+weight = 1.3

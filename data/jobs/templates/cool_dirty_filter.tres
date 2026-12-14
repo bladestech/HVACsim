@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="JobDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/job_def.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+id = "cool_dirty_filter"
+title = "Iced line, warm house"
+min_level = 1
+pay = 110
+xp = 70
+season = "cooling"
+outdoor_f = 92.0
+indoor_f = 79.0
+effects = {"filter_restriction": 0.82}
+prerun_seconds = 900.0
+required_fixes = PackedStringArray("filter")
+verify = PackedStringArray("delta_t")
+mentor_intro = "No-cool call. Thermostat, filter, then the equipment. You know the drill."
+hints = PackedStringArray("Ice on the suction line means the indoor coil is running below freezing. That almost always comes down to airflow.", "Check the filter at the return grille in the hallway. Replace it if it's loaded.", "Melt the ice before you judge the system: thermostat OFF, fan ON. Then back to COOL and measure the split.")
+diagnosis_question = "Why is the suction line iced?"
+diagnosis_options = PackedStringArray("Overcharged system", "Not enough airflow across the indoor coil", "Bad compressor valves", "Outdoor fan failed")
+diagnosis_correct = 1
+debrief = "A loaded filter starves the indoor coil of air. With less warm air crossing it, the coil runs colder until it drops below 32°F and the moisture it pulls from the air freezes. Ice blocks even more air, so it snowballs. A clean filter and a full thaw fixed it."
+notebook_unlocks = PackedStringArray("airflow_filter", "frozen_coil", "delta_t")
+complaints = PackedStringArray("The AC runs all day and it's still warm. There's ice on the pipe outside.", "It's blowing, but barely, and the air isn't cold. The copper pipe by the unit is frosty.", "House won't cool below 80. I saw frost on the line going into the outdoor unit.", "We just moved in and the AC has been running non-stop. Not very cold.")
+outdoor_range = Vector2(86, 99)
+effect_ranges = {"filter_restriction": Vector2(0.74, 0.9)}
+weight = 1.2

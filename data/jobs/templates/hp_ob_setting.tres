@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="JobDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/job_def.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+id = "hp_ob_setting"
+title = "Heat pump blows cold in heat"
+min_level = 4
+pay = 150
+xp = 140
+season = "heating"
+heat_source = "heat_pump"
+outdoor_f = 40.0
+indoor_f = 63.0
+effects = {"tstat_ob": "B"}
+prerun_seconds = 300.0
+required_fixes = PackedStringArray("ob_setting")
+verify = PackedStringArray("hp_rise")
+mentor_intro = "Heat pump on this one. Brand new thermostat, and now it blows cold on heat. Think about what decides which way a heat pump moves heat."
+hints = PackedStringArray("Measure the supply and return. If the supply is colder in heat mode, the reversing valve is in the cooling position.", "Check 24 V at the reversing valve coil in heat mode. This brand (CALVERN) energizes its valve in COOL. That's an 'O' system.", "If the valve is getting 24 V in heat, the thermostat is set up as 'B'. Fix it in the thermostat's installer settings.")
+diagnosis_question = "Why does it blow cold in heat mode?"
+diagnosis_options = PackedStringArray("Low charge", "Thermostat set to B on an O-type heat pump", "Reversing valve stuck", "Defrost board failed")
+diagnosis_correct = 1
+debrief = "Most heat pumps energize the reversing valve in cooling (the O wire); a few brands energize it in heating (B). The new thermostat was set to B, so it energized the valve in heat, and the system cooled. Nothing was broken. Changing one setting fixed it. If the setting had been right and the coil had 24 V but the valve never shifted, then you'd suspect a stuck valve."
+notebook_unlocks = PackedStringArray("heat_pump", "reversing_valve")
+complaints = PackedStringArray("We got a new thermostat and now the heat blows cold air.", "Heat pump runs but blows cold on HEAT. AC was fine last summer.", "The installer left an hour ago. Heat is blowing cold!")
+outdoor_range = Vector2(34, 48)

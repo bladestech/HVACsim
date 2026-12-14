@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="JobDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/job_def.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+id = "cool_fan_capacitor"
+title = "Outdoor fan won't spin"
+min_level = 2
+pay = 160
+xp = 110
+season = "cooling"
+outdoor_f = 96.0
+indoor_f = 81.0
+effects = {"cap_fan_uf": 0.35}
+prerun_seconds = 40.0
+required_fixes = PackedStringArray("capacitor")
+verify = PackedStringArray("cap_test", "fan_amps")
+mentor_intro = "Outdoor fan's not spinning, sounds like. Power off, verify dead, discharge, then touch."
+hints = PackedStringArray("Watch the unit run. A fan that hums but won't spin isn't getting start help from its capacitor.", "Disconnect out, panel off, verify 0 V L1 to L2, discharge the capacitor, then read µF across C and FAN.", "Swap in a dual capacitor with the same rating as the label: 45/5 µF.")
+diagnosis_question = "Why won't the outdoor fan spin?"
+diagnosis_options = PackedStringArray("Fan motor bearings seized", "Fan side of the run capacitor failed", "Contactor stuck open", "No power to the unit")
+diagnosis_correct = 1
+debrief = "The fan side of the run capacitor had dropped far below its 5 µF rating, so the PSC fan motor couldn't start. With no air across the outdoor coil, head pressure climbed and the compressor tripped on its internal overload. Same rating capacitor, problem solved. If the capacitor had tested good, the next step would be to spin the blade by hand (power off) to check the bearings, then check the motor windings."
+notebook_unlocks = PackedStringArray("run_capacitor", "electrical_safety")
+complaints = PackedStringArray("The outside unit hums but the fan on top isn't turning.", "AC blows warm and the outdoor fan is just sitting there.", "Something outside is humming and clicking off. No cold air.", "My neighbor said my outside fan isn't spinning.")
+outdoor_range = Vector2(88, 102)
+effect_ranges = {"cap_fan_uf": Vector2(0.2, 2.0)}

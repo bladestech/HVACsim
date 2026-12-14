@@ -16,14 +16,41 @@ const PARTS := {
 	"cap_40_5": {"name": "Dual run capacitor 40/5 µF 440 V", "cost": 26, "herm": 40.0, "fan": 5.0},
 	"cap_35_5": {"name": "Dual run capacitor 35/5 µF 440 V", "cost": 25, "herm": 35.0, "fan": 5.0},
 	"valve_core": {"name": "Schrader valve core (5 pack)", "cost": 6},
+	"contactor_30a": {"name": "Contactor 1-pole 30 A, 24 V coil", "cost": 22},
+	"igniter": {"name": "Hot surface igniter (silicon carbide)", "cost": 38},
+	"emery_cloth": {"name": "Emery cloth strip", "cost": 1},
+	"defrost_sensor": {"name": "Defrost sensor, 10 kΩ thermistor", "cost": 19},
 }
+
+## The supply house. Refrigerant gear is only sold to certified techs.
+const SHOP := {
+	"recovery_machine": {"name": "Recovery machine + recovery cylinder", "cost": 520, "cert": "epa608",
+		"desc": "Pulls refrigerant out of a system into a recovery cylinder. Venting it is illegal."},
+	"vacuum_pump": {"name": "2-stage vacuum pump", "cost": 290, "cert": "",
+		"desc": "Removes air and moisture from a system before it's charged."},
+	"micron_gauge": {"name": "Digital micron gauge", "cost": 140, "cert": "",
+		"desc": "Proves the vacuum: you want under 500 microns, and it has to hold."},
+	"scale": {"name": "Refrigerant charging scale", "cost": 160, "cert": "",
+		"desc": "Weigh in the nameplate charge instead of guessing."},
+}
+const EXAM_FEE := 25
+const REFRIGERANT_KIT := ["recovery_machine", "vacuum_pump", "micron_gauge", "scale"]
+const VAN_PRICE := 9500   ## Phase 3: your own van is the first step to your own shop.
 
 var xp := 0
 var money := 0
 var completed: Dictionary = {}       ## job id -> best star rating
 var notes_unlocked: Array = ["tools_intro"]
 var mouse_sensitivity := 0.12
-var current_job := ""                ## Path of the JobDef being played.
+var current_job := ""                ## Path of the JobDef being played (training calls).
+var current_job_def: JobDef          ## Or a generated call, set directly.
+var current_board_index := -1
+var day := 1
+var board: Array = []                ## [{template, seed, done}] for today.
+var certs: Array = []                ## e.g. ["epa608"]
+var owned: Array = []                ## Supply house purchases.
+var jobs_done := 0
+var exam_attempts := 0
 var last_result: Dictionary = {}
 var persist := true                  ## Tests turn this off so they never touch the player's save.
 
@@ -33,8 +60,39 @@ var dev_shot := false                ## Running for an automated screenshot: lea
 
 func _ready() -> void:
 	notebook = load(NOTEBOOK_PATH)
+	_dev_args()
 	load_game()
+	if dev_career:
+		_apply_dev_career()
 	_dev_screenshot()
+
+
+var dev_career := false
+
+
+## Dev aids for screenshots: --job=<template> plays a generated call, --career fakes a
+## mid-career profile. Shot mode never touches the real save.
+func _dev_args() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--shot="):
+			persist = false
+		elif a.begins_with("--job="):
+			var t := JobGenerator.template(a.trim_prefix("--job="))
+			if t:
+				current_job_def = JobGenerator.make(t, 1234)
+		elif a == "--career":
+			dev_career = true
+
+
+func _apply_dev_career() -> void:
+	xp = 2600
+	money = 1840
+	day = 18
+	jobs_done = 23
+	for j in all_jobs():
+		completed[j.id] = 5
+	board = JobGenerator.make_board(day, level())
+	board[0].done = true
 
 
 ## Dev aid: "-- --shot=<png>" saves a screenshot of whatever scene runs, then quits.
@@ -49,7 +107,20 @@ func _dev_screenshot() -> void:
 			w.position = Vector2i(-12000, -12000)
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 			var path := a.substr(7)
-			await get_tree().create_timer(3.5).timeout
+			await get_tree().create_timer(1.5).timeout
+			# --sim=<seconds> runs the system forward; --act=<hotspot id> triggers its action.
+			for b in OS.get_cmdline_user_args():
+				if b.begins_with("--sim="):
+					var host := get_tree().get_first_node_in_group("system_host")
+					if host:
+						host.fast_forward(float(b.trim_prefix("--sim=")), 0.1)
+				elif b.begins_with("--act="):
+					for h in get_tree().get_nodes_in_group("hotspots"):
+						if h.id == b.trim_prefix("--act="):
+							var act: Dictionary = h.get_action()
+							if not act.is_empty():
+								(act.do as Callable).call()
+			await get_tree().create_timer(2.0).timeout
 			get_viewport().get_texture().get_image().save_png(path)
 			print("screenshot saved: ", path)
 			get_tree().quit()
@@ -101,11 +172,105 @@ func complete_job(job: JobDef, stars: int, earned_xp: int, pay: int) -> bool:
 	var before := level()
 	xp += earned_xp
 	money += pay
+	jobs_done += 1
 	completed[job.id] = maxi(int(completed.get(job.id, 0)), stars)
 	for n in job.notebook_unlocks:
 		unlock_note(n)
+	if current_board_index >= 0 and current_board_index < board.size():
+		board[current_board_index].done = true
 	save_game()
 	return level() > before
+
+
+# ------------------------------------------------------------------ career
+
+func training_jobs() -> Array[JobDef]:
+	var out: Array[JobDef] = []
+	for j in all_jobs():
+		if j.training:
+			out.append(j)
+	return out
+
+
+## The training calls come first; the daily board opens once they're done.
+func training_done() -> bool:
+	for j in training_jobs():
+		if not completed.has(j.id):
+			return false
+	return true
+
+
+func ensure_board() -> void:
+	if board.is_empty():
+		board = JobGenerator.make_board(day, level())
+		save_game()
+
+
+## Ends the work day: tomorrow's calls replace whatever is left.
+func next_day() -> void:
+	day += 1
+	board = JobGenerator.make_board(day, level())
+	save_game()
+
+
+## A playable JobDef for a board entry.
+func board_job(i: int) -> JobDef:
+	var e: Dictionary = board[i]
+	var t := JobGenerator.template(e.template)
+	return JobGenerator.make(t, int(e.seed)) if t else null
+
+
+func start_board_job(i: int) -> void:
+	current_board_index = i
+	current_job_def = board_job(i)
+	current_job = ""
+
+
+func start_training_job(path: String) -> void:
+	current_board_index = -1
+	current_job_def = null
+	current_job = path
+
+
+func has_cert(c: String) -> bool:
+	return certs.has(c)
+
+
+func owns(item: String) -> bool:
+	return owned.has(item)
+
+
+func has_refrigerant_kit() -> bool:
+	for k in REFRIGERANT_KIT:
+		if not owned.has(k):
+			return false
+	return true
+
+
+## Certified with the gear: you do refrigerant work yourself instead of calling Ray.
+func can_do_refrigerant_work() -> bool:
+	return has_cert("epa608") and has_refrigerant_kit()
+
+
+func buy(item: String) -> String:
+	var info: Dictionary = SHOP.get(item, {})
+	if info.is_empty() or owned.has(item):
+		return "unavailable"
+	if info.cert != "" and not has_cert(info.cert):
+		return "needs_cert"
+	if money < int(info.cost):
+		return "funds"
+	money -= int(info.cost)
+	owned.append(item)
+	save_game()
+	return ""
+
+
+func career_title() -> String:
+	# Certified and experienced: you're a journeyman, whatever the next level is called.
+	if has_cert("epa608") and level() >= 5:
+		return "Journeyman Technician" if level() < 7 else "Senior Journeyman"
+	return level_title()
 
 
 func save_game() -> void:
@@ -118,6 +283,12 @@ func save_game() -> void:
 		"completed": completed,
 		"notes_unlocked": notes_unlocked,
 		"mouse_sensitivity": mouse_sensitivity,
+		"day": day,
+		"board": board,
+		"certs": certs,
+		"owned": owned,
+		"jobs_done": jobs_done,
+		"exam_attempts": exam_attempts,
 	}
 	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
 	if f:
@@ -136,6 +307,14 @@ func load_game() -> void:
 	completed = data.get("completed", {})
 	notes_unlocked = data.get("notes_unlocked", ["tools_intro"])
 	mouse_sensitivity = float(data.get("mouse_sensitivity", 0.12))
+	day = int(data.get("day", 1))
+	board = data.get("board", [])
+	for e in board:
+		e.seed = int(e.seed)
+	certs = data.get("certs", [])
+	owned = data.get("owned", [])
+	jobs_done = int(data.get("jobs_done", completed.size()))
+	exam_attempts = int(data.get("exam_attempts", 0))
 
 
 func reset_progress() -> void:
@@ -143,4 +322,10 @@ func reset_progress() -> void:
 	money = 0
 	completed = {}
 	notes_unlocked = ["tools_intro"]
+	day = 1
+	board = []
+	certs = []
+	owned = []
+	jobs_done = 0
+	exam_attempts = 0
 	save_game()

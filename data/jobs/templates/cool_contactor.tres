@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="JobDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/job_def.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+id = "cool_contactor"
+title = "Outdoor unit dead, blower runs"
+min_level = 2
+pay = 170
+xp = 120
+season = "cooling"
+outdoor_f = 93.0
+indoor_f = 81.0
+effects = {"contactor_coil_ok": false}
+prerun_seconds = 60.0
+required_fixes = PackedStringArray("contactor")
+verify = PackedStringArray("comp_amps")
+mentor_intro = "Indoor fan runs, outside does nothing. Follow the 24 volts. Start at the thermostat call and walk it out to the contactor."
+hints = PackedStringArray("Air moving inside means the thermostat is calling and G works. Check whether Y is getting to the outdoor unit: measure 24 V across the contactor coil.", "If the coil has 24 V across it and the contactor still won't pull in, the coil itself has failed. Kill power and check the coil for continuity in ohms.", "An open coil reads OL. Replace the contactor (30 A, 24 V coil) with the power off.")
+diagnosis_question = "Why doesn't the outdoor unit start?"
+diagnosis_options = PackedStringArray("Thermostat not calling", "Contactor coil burned open", "Blown low-voltage fuse", "Tripped breaker")
+diagnosis_correct = 1
+debrief = "The thermostat was calling, 24 V was arriving at the contactor coil, and the coil read open on the ohmmeter. A coil that has voltage across it but won't pull in has failed. A new contactor fixed it. Had there been 0 V at the coil, you'd have chased the low-voltage wiring and the thermostat instead."
+notebook_unlocks = PackedStringArray("contactor_24v", "meter_basics")
+complaints = PackedStringArray("Fan inside blows but the air is warm. The outside unit isn't doing anything.", "The thing outside won't turn on. Inside it just blows room-temperature air.", "AC stopped cooling this afternoon. Outside unit is totally silent.")
+outdoor_range = Vector2(86, 98)

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="JobDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/job_def.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+id = "hp_defrost_sensor"
+title = "Heat pump is a block of ice"
+min_level = 4
+pay = 220
+xp = 170
+season = "heating"
+heat_source = "heat_pump"
+outdoor_f = 30.0
+indoor_f = 62.0
+effects = {"defrost_sensor_ok": false}
+prerun_seconds = 7200.0
+required_fixes = PackedStringArray("defrost_sensor", "defrost")
+verify = PackedStringArray("hp_rise")
+mentor_intro = "Customer says the outdoor unit is covered in ice and the house won't warm up. Some frost in winter is normal. A solid block isn't."
+hints = PackedStringArray("Heat pumps frost up in cold, damp weather and defrost themselves every 30 to 90 minutes. This one never did. What tells the board the coil is cold?", "The defrost board reads a thermistor clipped to the coil. Power off, unplug it and read ohms: a 10 kΩ thermistor reads tens of thousands of ohms when cold. OL means it's open.", "Replace the sensor, power up in heat, then short the TEST pins on the defrost board to force a defrost and melt the coil.")
+diagnosis_question = "Why didn't the heat pump defrost?"
+diagnosis_options = PackedStringArray("Reversing valve stuck in heat", "Defrost sensor failed open", "Low charge", "Outdoor fan motor failed")
+diagnosis_correct = 1
+debrief = "The defrost board only starts a defrost when the coil thermistor says the coil is below freezing. An open thermistor looks like a warm coil, so the board never defrosted and the coil iced over until almost no air could pass. A new sensor and a forced defrost (shorting the TEST pins) cleared it. During defrost the unit briefly switches to cooling and stops the outdoor fan to melt the ice. The steam you saw was normal."
+notebook_unlocks = PackedStringArray("heat_pump", "defrost")
+complaints = PackedStringArray("The outside unit is completely covered in ice and it's cold inside.", "Heat pump is frozen solid. Barely any warm air.", "There's a block of ice on the outdoor unit. Is that normal?")
+outdoor_range = Vector2(22, 36)

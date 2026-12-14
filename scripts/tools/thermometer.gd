@@ -42,7 +42,11 @@ func readout() -> String:
 	s += "Return  %s\n" % ("%s°F" % fmt(ret, 1) if points.has("air.return") else "--")
 	s += "Supply  %s\n" % ("%s°F" % fmt(sup, 1) if points.has("air.supply") else "--")
 	if points.has("air.return") and points.has("air.supply"):
-		s += "[font_size=28]ΔT %s°F[/font_size]" % fmt(ret - sup, 1)
+		# Cooling is read as a drop (return - supply), heating as a rise (supply - return).
+		if sup > ret:
+			s += "[font_size=28]Rise %s°F[/font_size]" % fmt(sup - ret, 1)
+		else:
+			s += "[font_size=28]ΔT %s°F[/font_size]" % fmt(ret - sup, 1)
 	else:
 		s += "ΔT --"
 	return s
@@ -50,4 +54,9 @@ func readout() -> String:
 
 func emit_readings() -> void:
 	if points.has("air.return") and points.has("air.supply"):
-		Events.reading_taken.emit("delta_t", {"value": sys.temperature_at("air.return") - sys.temperature_at("air.supply")})
+		var ret := sys.temperature_at("air.return")
+		var sup := sys.temperature_at("air.supply")
+		if sup > ret + 1.0:
+			Events.reading_taken.emit("temp_rise", {"value": sup - ret})
+		else:
+			Events.reading_taken.emit("delta_t", {"value": ret - sup})

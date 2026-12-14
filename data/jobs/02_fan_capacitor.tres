@@ -30,3 +30,4 @@ You measured the fan side at a fraction of its 5 µF rating, so the capacitor wa
 
 Never skip the discharge step. That capacitor can hold over 300 volts."
 notebook_unlocks = PackedStringArray("meter_basics", "run_capacitor", "electrical_safety", "contactor_24v")
+training = true

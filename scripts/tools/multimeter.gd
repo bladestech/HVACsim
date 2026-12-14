@@ -1,8 +1,9 @@
 class_name Multimeter
 extends Tool
-## Digital multimeter: AC volts, ohms and capacitance. Red and black probes go on test points.
+## Digital multimeter: AC volts, ohms, capacitance and DC microamps. Red and black probes go on test points.
+## In µA mode the meter goes IN SERIES: red on the flame sensor rod, black on its board lead.
 
-const MODES := ["V", "Ω", "µF"]
+const MODES := ["V", "Ω", "µF", "µA"]
 
 var mode := 0
 var red := ""
@@ -77,6 +78,9 @@ func _display() -> String:
 				return "[color=#ff5050]LIVE - turn power off[/color]"
 			var c := sys.measure_capacitance(red, black)
 			return "OL" if c < 0.0 else "%s µF" % fmt(c, 2)
+		"µA":
+			var ua := sys.measure_microamps(red, black)
+			return "0.0 µA DC" if ua < 0.0 else "%s µA DC" % fmt(ua, 1)
 	return ""
 
 
@@ -104,3 +108,6 @@ func emit_readings() -> void:
 			if not sys.is_live(red, black):
 				data.value = sys.measure_capacitance(red, black)
 				Events.reading_taken.emit("capacitance", data)
+		"µA":
+			data.value = sys.measure_microamps(red, black)
+			Events.reading_taken.emit("microamps", data)

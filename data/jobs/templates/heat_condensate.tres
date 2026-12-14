@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="JobDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/job_def.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+id = "heat_condensate"
+title = "Furnace hums, no fire"
+min_level = 3
+pay = 170
+xp = 130
+season = "heating"
+outdoor_f = 24.0
+indoor_f = 60.0
+effects = {"furnace.condensate_blocked": true}
+prerun_seconds = 420.0
+required_fixes = PackedStringArray("condensate")
+verify = PackedStringArray("temp_rise")
+mentor_intro = "Furnace won't light. Count the flashes before you touch anything. The board's telling you where to look."
+hints = PackedStringArray("Three flashes on this board means the pressure switch didn't close. The inducer runs, but the board never gets proof the vent is clear.", "Measure across the pressure switch terminals with the inducer running: 24 V across it means it's open. Now ask why.", "On a high-efficiency furnace, water backing up from a plugged condensate trap is the usual reason. Clear the trap and drain line.")
+diagnosis_question = "Why won't the furnace light?"
+diagnosis_options = PackedStringArray("Bad igniter", "Pressure switch can't close: condensate backed up", "Gas valve failed", "Flame sensor dirty")
+diagnosis_correct = 1
+debrief = "High-efficiency furnaces make water when they burn. It drains through a trap. When the trap clogs, water backs up into the collector box, the inducer can't pull the draft the pressure switch needs, and the board refuses to open the gas valve. That's a safety working as designed. The pressure switch itself was fine. Replacing it would have wasted a part."
+notebook_unlocks = PackedStringArray("gas_sequence", "led_codes", "pressure_switch")
+complaints = PackedStringArray("Furnace makes a whirring noise but no heat comes out.", "Something's running in there but it never fires. There's a gurgling sound.", "No heat since last night. I hear a small motor running.")
+outdoor_range = Vector2(10, 32)

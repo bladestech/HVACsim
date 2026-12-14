@@ -3,9 +3,11 @@ extends Node3D
 ## All positions are in sculta coordinates (see art_src/models/condenser_basic.sculta).
 
 const MODEL := preload("res://assets/models/condenser_basic.glb")
+const MODEL_HP := preload("res://assets/models/condenser_heatpump.glb")
 const NO_COLLISION := ["fan", "grille_bars", "capacitor_terminals", "contactor_screws", "cap_strap",
 	"line_suction", "line_liquid", "whip", "rating_label", "valve_liquid", "valve_suction",
-	"capacitor", "contactor", "control_plate", "disconnect_pullout"]
+	"capacitor", "contactor", "control_plate", "disconnect_pullout", "reversing_valve", "reversing_valve_coil",
+	"defrost_board", "defrost_sensor", "defrost_sensor_lead", "coil_frost", "accumulator"]
 const PANEL_OFFSET := Vector3(-0.47, -0.23, -0.38)      # where the removed panel leans (sculta)
 const PULLOUT_OFFSET := Vector3(-0.745, -0.12, -0.355)  # pulled disconnect sits on top of the unit
 
@@ -26,11 +28,13 @@ var _phase := 0.0
 var _noise := 0.0
 var _click := 0.0
 var _last_contactor := false
+var _frost_mat: StandardMaterial3D
+var _steam: CPUParticles3D
 
 
 func _ready() -> void:
 	sys = SystemHost.find(self).system
-	_model = MODEL.instantiate()
+	_model = (MODEL_HP if sys.is_heat_pump() else MODEL).instantiate()
 	add_child(_model)
 	Materials.apply(_model)
 	_bodies = Sc.add_collision(_model, NO_COLLISION)
@@ -44,6 +48,8 @@ func _ready() -> void:
 	_suction_mat.roughness = 0.85
 	line.material_override = _suction_mat
 	_build_hotspots()
+	if sys.is_heat_pump():
+		_build_heat_pump()
 	_build_audio()
 
 
@@ -103,6 +109,25 @@ func _build_hotspots() -> void:
 		PackedStringArray(["action"]), Sc.v(0.16, -0.356, 0.55), 0.022)
 	cap_hs.action = _capacitor_action
 
+	var cont_hs := Hotspot.make(self, "cont.body", "Contactor (30 A, 24 V coil)", PackedStringArray(["action"]),
+		Sc.v(0.29, -0.345, 0.64), 0.02)
+	cont_hs.action = func() -> Dictionary:
+		var player := get_tree().get_first_node_in_group("player")
+		if player and player.has_part("contactor_30a"):
+			return {"text": "Replace the contactor", "tool": "screwdriver",
+				"do": func() -> void:
+					if sys.replace_contactor() == "":
+						player.use_part("contactor_30a")
+						Events.notify("Wires labeled, old contactor out, new one in. Same terminals, same places.")}
+		return {"text": "Inspect the contactor", "tool": "",
+			"do": func() -> void:
+				if sys.contactor_closed:
+					Events.notify("The contactor is pulled in: the plunger is down.")
+				elif sys.call_y and sys.transformer_on():
+					Events.notify("The thermostat is calling, but the contactor plunger hasn't moved.")
+				else:
+					Events.notify("The contactor is open. Nothing is calling for it right now.")}
+
 	for leak in [["port.suction_core", Sc.v(0.425, -0.16, 0.16)], ["port.liquid_core", Sc.v(0.42, -0.26, 0.23)],
 			["joint.suction", Sc.v(0.70, -0.16, 0.12)], ["joint.liquid", Sc.v(0.68, -0.26, 0.20)]]:
 		var m := Marker3D.new()
@@ -110,6 +135,74 @@ func _build_hotspots() -> void:
 		m.set_meta("leak_id", leak[0])
 		m.add_to_group("leak_points")
 		add_child(m)
+
+
+## Heat pump extras: reversing valve coil, defrost board and its coil sensor, frost and steam.
+func _build_heat_pump() -> void:
+	var e := PackedStringArray(["electric"])
+	Hotspot.make(self, "rv.1", "Reversing valve coil lead 1", e, Sc.v(0.145, -0.15, 0.405), 0.008)
+	Hotspot.make(self, "rv.2", "Reversing valve coil lead 2", e, Sc.v(0.165, -0.15, 0.405), 0.008)
+	Hotspot.make(self, "dfs.1", "Defrost sensor plug pin 1", e, Sc.v(0.27, -0.325, 0.49), 0.007)
+	Hotspot.make(self, "dfs.2", "Defrost sensor plug pin 2", e, Sc.v(0.285, -0.325, 0.49), 0.007)
+	var test := Hotspot.make(self, "dfb.test", "Defrost board TEST pins", PackedStringArray(["action"]),
+		Sc.v(0.24, -0.325, 0.525), 0.012)
+	test.action = func() -> Dictionary:
+		return {"text": "Short the TEST pins (force defrost)", "tool": "screwdriver",
+			"do": func() -> void: _force_defrost()}
+	var plug := Hotspot.make(self, "dfs.body", "Defrost sensor plug (sensor is clipped to the coil)",
+		PackedStringArray(["action"]), Sc.v(0.278, -0.33, 0.475), 0.014)
+	plug.action = func() -> Dictionary:
+		var player := get_tree().get_first_node_in_group("player")
+		if player and player.has_part("defrost_sensor"):
+			return {"text": "Replace the defrost sensor", "tool": "",
+				"do": func() -> void:
+					if sys.replace_defrost_sensor() == "":
+						player.use_part("defrost_sensor")
+						Events.notify("New sensor clipped to the same return bend, plugged into the board.")}
+		return {"text": "Inspect the defrost sensor", "tool": "",
+			"do": func() -> void: Events.notify("A small thermistor clipped to a coil return bend low on the coil. Test it in ohms, unplugged.")}
+
+	var frost: MeshInstance3D = _model.get_node_or_null("coil_frost")
+	if frost:
+		_frost_mat = StandardMaterial3D.new()
+		_frost_mat.albedo_color = Color(0.92, 0.95, 0.98, 0.0)
+		_frost_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_frost_mat.roughness = 0.6
+		frost.material_override = _frost_mat
+	_steam = CPUParticles3D.new()
+	_steam.position = Sc.v(0, 0, 0.6)
+	_steam.amount = 60
+	_steam.lifetime = 2.5
+	_steam.emitting = false
+	_steam.direction = Vector3.UP
+	_steam.spread = 25.0
+	_steam.initial_velocity_min = 0.3
+	_steam.initial_velocity_max = 0.7
+	_steam.gravity = Vector3(0, 0.1, 0)
+	_steam.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_steam.emission_box_extents = Vector3(0.35, 0.3, 0.35)
+	_steam.scale_amount_min = 0.6
+	_steam.scale_amount_max = 1.4
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.25, 0.25)
+	var sm := StandardMaterial3D.new()
+	sm.albedo_color = Color(1, 1, 1, 0.18)
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	qm.material = sm
+	_steam.mesh = qm
+	add_child(_steam)
+
+
+func _force_defrost() -> void:
+	var r := sys.force_defrost()
+	if r == "":
+		Events.notify("Click. The reversing valve shifts with a whoosh and the outdoor fan stops.")
+	elif r == "not_heating":
+		Events.notify("Nothing happens. The board only forces a defrost while it's running in heat.")
+	else:
+		Events.notify("Nothing happens.")
 
 
 func _capacitor_action() -> Dictionary:
@@ -173,6 +266,10 @@ func _process(delta: float) -> void:
 	var ice := sys.cycle.ice
 	_suction_mat.albedo_color = Color(0.05, 0.05, 0.05).lerp(Color(0.88, 0.92, 0.95), clampf(ice * 1.6, 0.0, 1.0))
 	_suction_mat.roughness = lerpf(0.85, 0.45, ice)
+	if _frost_mat:
+		_frost_mat.albedo_color.a = clampf(sys.cycle.outdoor_frost * 1.1, 0.0, 0.95)
+	if _steam:
+		_steam.emitting = sys.defrosting and sys.cycle.outdoor_frost > 0.02
 	if sys.contactor_closed != _last_contactor:
 		_last_contactor = sys.contactor_closed
 		_click = 0.05

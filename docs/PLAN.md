@@ -18,14 +18,29 @@ A realistic 3D HVAC and refrigeration career game in Godot 4. You start as an ap
 
 ## Phases
 0. **Setup:** Godot, git, sculta pipeline, folder layout, dev sandbox. *(done)*
-1. **Apprentice slice** *(first playable done: 3 jobs, all 7 tools, mentor, notebook, saves. Next: art pass, more polish)*:
+1. **Apprentice slice** *(done, plus the realism and neighborhood art pass)*:
    - **World and controls:** first-person controller, interaction system and tool belt. One house with a split system (condenser, furnace and coil, thermostat, ducts, filter, disconnect).
    - **Simulation:** the refrigeration cycle, plus the 24V controls (thermostat, contactor, capacitor, motors).
    - **Tools:** gauges, multimeter, clamp meter, thermometers.
    - **Three service calls:** clogged filter, failed capacitor, slow refrigerant leak.
    - **Learning layer:** mentor hints, tech notebook, debrief.
    - **Saving:** basic save and load.
-2. **Career loop:** job board, XP and money, certifications (EPA 608-style unlocks refrigerant handling), heat pumps, gas furnaces, mini-splits, walk-in coolers, buying parts, a van.
+2. **Career loop:**
+   - **2a (done):**
+     - Ride-along week of three training calls, then a daily dispatch board of generated calls. A seasonal calendar decides cooling versus heating.
+     - 10 fault templates:
+       - Cooling: dirty filter, fan capacitor, HERM capacitor, contactor, leak.
+       - Gas furnace: dirty flame sensor, cracked igniter, plugged condensate trap.
+       - Heat pump: wrong O/B setting, failed defrost sensor.
+     - Gas furnace sequence of operation: inducer, pressure switch, igniter, flame proving, LED codes, lockout.
+     - Heat pump: reversing valve, frost and defrost board.
+     - Career: an EPA 608-style practice exam, a supply house for refrigerant tools, and a certified workflow (recover, vacuum, decay test, weigh in). Journeyman title at level 5 plus certification.
+   - **2b (next):**
+     - Mini-splits.
+     - Walk-in coolers in a restaurant back room.
+     - Brazed leak repair.
+     - More houses and layouts.
+     - Buying your own van, which leads into Phase 3.
 3. **Own shop:** office computer, hiring, dispatch, reputation, commercial contracts, maintenance agreements.
 4. **Manufacturer:** designing units (efficiency, cost and reliability trade-offs), factories, a dealer network, fictional rival brands. Your units show up on service calls.
 5. **Conglomerate:** acquisitions, subsidiaries, specializations.

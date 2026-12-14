@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="JobDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/job_def.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+id = "cool_herm_capacitor"
+title = "Compressor hums and cuts out"
+min_level = 3
+pay = 180
+xp = 130
+season = "cooling"
+outdoor_f = 95.0
+indoor_f = 82.0
+effects = {"cap_herm_uf": 8.0}
+prerun_seconds = 60.0
+required_fixes = PackedStringArray("capacitor")
+verify = PackedStringArray("cap_test", "comp_amps")
+mentor_intro = "Customer says the outside unit hums loud and shuts off. Clamp meter's going to tell you a lot on this one."
+hints = PackedStringArray("Clamp the compressor common wire while it tries to start. A motor that can't turn draws its locked rotor amps, several times its running amps.", "The fan runs but the compressor doesn't. What helps the compressor start? Test the HERM side of the capacitor.", "HERM to C should read close to 45 µF. Replace the dual capacitor with a 45/5.")
+diagnosis_question = "Why won't the compressor start?"
+diagnosis_options = PackedStringArray("Compressor seized mechanically", "HERM side of the run capacitor failed", "Low refrigerant charge", "Bad contactor")
+diagnosis_correct = 1
+debrief = "The compressor drew locked rotor amps (about 82 A on this unit) and tripped on its internal overload: it couldn't get its start winding going because the HERM side of the capacitor was weak. A new capacitor of the right rating brought it back to about 14 A running. If a compressor still locks up with a good capacitor, a hard-start kit is sometimes tried before condemning it, but that's a judgement call for later."
+notebook_unlocks = PackedStringArray("run_capacitor", "lra_rla")
+complaints = PackedStringArray("The outside unit makes a loud hum, then clicks off. Fan seems to run.", "No cold air. There's a buzzing noise outside and then it stops.", "Outdoor unit fan runs, but it sounds wrong and the air inside is warm.")
+outdoor_range = Vector2(88, 101)
+effect_ranges = {"cap_herm_uf": Vector2(2.0, 18.0)}

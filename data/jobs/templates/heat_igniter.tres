@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="JobDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/job_def.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+id = "heat_igniter"
+title = "No heat, no flame"
+min_level = 3
+pay = 190
+xp = 140
+season = "heating"
+outdoor_f = 26.0
+indoor_f = 59.0
+effects = {"furnace.igniter_ok": false}
+prerun_seconds = 420.0
+required_fixes = PackedStringArray("igniter")
+verify = PackedStringArray("temp_rise")
+mentor_intro = "No heat at all. Watch the sequence and find the step that doesn't happen."
+hints = PackedStringArray("Cycle power and watch through the burner door. Does the igniter glow orange before the gas valve opens?", "During warm-up the board sends 120 V to the igniter. If there's 120 V and no glow and no current, the element is open.", "Power off, unplug it and read ohms across the igniter. A good one reads somewhere around 40 to 90 Ω; an open one reads OL. Handle the new one by its base only: skin oil kills them early.")
+diagnosis_question = "Why won't the furnace light?"
+diagnosis_options = PackedStringArray("No gas to the house", "Hot surface igniter is open", "Dirty flame sensor", "Thermostat not calling")
+diagnosis_correct = 1
+debrief = "The board did everything right: inducer, pressure switch, 120 V to the igniter. But the igniter element was cracked, so it never got hot enough to light the gas when the valve opened. Three tries and it locked out. Igniters are brittle and wear out; touching the element with bare fingers shortens their life."
+notebook_unlocks = PackedStringArray("gas_sequence", "led_codes")
+complaints = PackedStringArray("No heat. I can hear it trying to start but nothing happens.", "Furnace runs a fan for a bit then stops. Never gets warm.", "We woke up to a cold house. Thermostat says HEAT ON.")
+outdoor_range = Vector2(12, 34)

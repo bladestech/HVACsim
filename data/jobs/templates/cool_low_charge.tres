@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="JobDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/job_def.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+id = "cool_low_charge"
+title = "Weak cooling, slow leak"
+min_level = 3
+pay = 210
+xp = 160
+season = "cooling"
+outdoor_f = 94.0
+indoor_f = 80.0
+effects = {"cycle.charge": 0.72, "leak_rate": 0.0003, "leaks": ["port.suction_core"]}
+prerun_seconds = 300.0
+required_fixes = PackedStringArray("leak", "recharge")
+verify = PackedStringArray("superheat", "subcooling")
+mentor_intro = "Cooling's weak and it's been getting worse for weeks. That pattern smells like a leak. Gauges first."
+hints = PackedStringArray("Hook up gauges and pipe clamps. Read superheat and subcooling: this TXV system should sit near 10 and 10.", "High superheat with almost no subcooling means it's starving for refrigerant. Refrigerant doesn't get used up, so find the leak.", "Sweep the leak detector slowly around the service valve cores. Tighten a leaking core with your core tool, then recover, evacuate and recharge (or call Ray if you're not certified).")
+diagnosis_question = "What's wrong with this system?"
+diagnosis_options = PackedStringArray("Dirty outdoor coil", "Low charge from a leak", "Overcharged", "Restricted metering device")
+diagnosis_correct = 1
+debrief = "High superheat plus low subcooling is the signature of an undercharge. A restriction can look similar on the low side, but it usually shows HIGH subcooling because liquid backs up in the condenser. You found a leaking valve core, fixed it, and the charge was restored by weight. Topping off without finding the leak only brings the customer back in a month."
+notebook_unlocks = PackedStringArray("superheat", "subcooling", "txv", "leaks_epa")
+complaints = PackedStringArray("It cools, kind of, but it's been getting worse all month.", "AC runs constantly and the house is only a little cooler than outside.", "Last year a guy 'topped it off' and it worked. Now it's weak again.", "Air from the vents is cool, not cold.")
+outdoor_range = Vector2(88, 100)
+effect_ranges = {"cycle.charge": Vector2(0.66, 0.8), "leaks": ["port.suction_core", "port.liquid_core"]}
+weight = 1.1

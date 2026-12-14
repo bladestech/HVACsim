@@ -28,3 +28,4 @@ A stuck or restricted TXV can also cause high superheat, but subcooling would be
 
 Refrigerant is a sealed loop: if it's low, it leaked. Topping it off without finding the leak just puts refrigerant into the air and brings you back next summer. Loose valve cores are one of the most common leaks."
 notebook_unlocks = PackedStringArray("superheat", "subcooling", "txv", "leaks_epa")
+training = true
