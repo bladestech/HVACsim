@@ -15,6 +15,26 @@ npm run models     # builds art_src/models/*.sculta -> assets/models/*.glb
 godot --path .     # or open project.godot in the Godot editor
 ```
 
+The game opens on the dispatch board. Take a call, drive... well, walk up to the house, and fix it.
+
+## Controls
+| Key | Action |
+|---|---|
+| WASD, Shift, Ctrl | Move, sprint, crouch |
+| 1-7 / mouse wheel | Hands, multimeter, clamp meter, gauges, air thermometer, leak detector, screwdriver |
+| LMB / RMB | Use the tool on what you aim at (red/black probe, connect/remove) |
+| E | Interact (panels, disconnect, thermostat, filter, capacitor, van) |
+| R | Multimeter mode (V, Ω, µF) |
+| J | Job tablet: work order, diagnosis, hints, wrap up |
+| Tab | Tech notebook |
+| Esc | Pause |
+
+## Tests
+```sh
+godot --headless --path . -s tests/run_tests.gd        # simulation checks
+godot --headless --path . res://tests/playtest.tscn    # bot plays every job end to end
+```
+
 The dev sandbox (`scenes/dev/sandbox.tscn`) shows the generated models under realistic lighting. Right-drag orbits the camera and the mouse wheel zooms.
 
 ## Project layout

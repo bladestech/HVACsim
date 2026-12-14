@@ -1,0 +1,204 @@
+[gd_resource type="Resource" script_class="NotebookDef" load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/notebook_def.gd" id="1_nb"]
+[ext_resource type="Script" path="res://scripts/jobs/note_def.gd" id="2_note"]
+
+[sub_resource type="Resource" id="n_pt"]
+script = ExtResource("2_note")
+id = "pt_chart"
+title = "Pressure and temperature"
+category = "Refrigeration"
+body = "Inside the coils, refrigerant is boiling or condensing. While it's doing that, its pressure and temperature are locked together: name one and you know the other. That relationship is the P-T chart, and it's different for each refrigerant.
+
+Your digital gauges do the lookup for you. Under each pressure they show the saturation temperature, which is the temperature the refrigerant is boiling at (low side) or condensing at (high side).
+
+R-410A rules of thumb on a normal day:
+- Low side around 118 to 135 psig, so the evaporator runs at about 40 to 46°F.
+- High side condenses about 15 to 25°F above the outdoor air temperature."
+
+[sub_resource type="Resource" id="n_air"]
+script = ExtResource("2_note")
+id = "airflow_filter"
+title = "Filters and airflow"
+category = "Airflow"
+body = "A system is designed for about 400 CFM (cubic feet per minute) of air per ton of cooling. Everything else depends on that airflow being right.
+
+A dirty filter is the most common airflow problem. Less air across the indoor coil means less heat to absorb, so:
+- Suction pressure drops.
+- The coil runs colder, and can freeze.
+- Capacity drops, even though the air coming out feels colder.
+
+Check the filter on every call. It takes thirty seconds."
+
+[sub_resource type="Resource" id="n_ice"]
+script = ExtResource("2_note")
+id = "frozen_coil"
+title = "Frozen coils"
+category = "Airflow"
+body = "When the evaporator runs below 32°F, moisture in the air freezes onto it. The ice blocks more air, the coil gets colder still, and soon the whole coil and the suction line are iced over.
+
+Common causes:
+- Low airflow: dirty filter, closed registers, a weak blower.
+- Low refrigerant charge.
+
+To thaw: turn cooling OFF and run the fan ON. Warm house air melts it much faster than waiting.
+
+Never take charge readings on an iced coil. The ice changes everything the gauges show."
+
+[sub_resource type="Resource" id="n_dt"]
+script = ExtResource("2_note")
+id = "delta_t"
+title = "Temperature split (Delta T)"
+category = "Airflow"
+body = "Delta T is return air temperature minus supply air temperature. It's a quick health check that doesn't need gauges.
+
+- Typical in cooling: 16 to 22°F.
+- Much higher (25+): usually low airflow, like a dirty filter, a slow blower or a frozen coil.
+- Much lower (under 14): usually low capacity, like low charge, a compressor problem or a dirty outdoor coil.
+
+Measure at the return grille and at the supply register closest to the unit, with the system running at least 10 minutes."
+
+[sub_resource type="Resource" id="n_meter"]
+script = ExtResource("2_note")
+id = "meter_basics"
+title = "Multimeter basics"
+category = "Electrical"
+body = "Pick the mode first, then probe.
+
+- V AC (volts): measure with power ON. Tells you if voltage is present between two points.
+- Ω (ohms): measure with power OFF. Checks windings and continuity. OL means an open circuit.
+- µF (capacitance): power OFF and the capacitor discharged.
+
+Never measure ohms or µF on a live circuit: the reading is garbage and it can damage the meter.
+
+Residential condensers run on 240 V: 120 V from each leg (L1, L2) to ground. Controls run on 24 V from a transformer in the furnace."
+
+[sub_resource type="Resource" id="n_24v"]
+script = ExtResource("2_note")
+id = "contactor_24v"
+title = "The 24 V control circuit"
+category = "Electrical"
+body = "The thermostat doesn't switch 240 V itself. It switches low voltage:
+
+- R: 24 V hot from the transformer.
+- C: common, the other side of the transformer.
+- Y: call for cooling. Goes to the outdoor contactor coil.
+- G: call for the indoor fan.
+- W: call for heat.
+
+When the thermostat closes R to Y, 24 V reaches the contactor coil, which pulls in the contacts and sends 240 V to the compressor and fan.
+
+Diagnosing a 'dead' outdoor unit:
+- 24 V across the coil but the contactor isn't pulled in: bad contactor.
+- No 24 V at the coil: the problem is upstream (thermostat, wiring, transformer, safeties)."
+
+[sub_resource type="Resource" id="n_cap"]
+script = ExtResource("2_note")
+id = "run_capacitor"
+title = "Run capacitors"
+category = "Electrical"
+body = "Single-phase motors need help to start and run efficiently. The run capacitor shifts the timing of the current in the start winding, which gives the motor a rotating field.
+
+Most condensers use a dual capacitor with three terminals:
+- C: common.
+- HERM: hermetic compressor, e.g. 45 µF.
+- FAN: fan motor, e.g. 5 µF.
+
+Test it with the meter on µF, power off and discharged. It's good if it reads within ±6% of the label. Replace it with the same µF rating and the same or higher voltage rating.
+
+Symptoms of a failed capacitor: the motor hums but won't start, it starts slowly, it draws high amps, or the capacitor top is bulged."
+
+[sub_resource type="Resource" id="n_safety"]
+script = ExtResource("2_note")
+id = "electrical_safety"
+title = "Electrical safety"
+category = "Safety"
+body = "Before you put hands or tools inside any panel:
+1. Turn the power off at the disconnect (or the breaker).
+2. Verify it's dead with your meter. Test L1 to L2, and each leg to ground. Don't trust the switch.
+3. Discharge capacitors. Bridge the terminals with an insulated screwdriver or a discharge tool.
+
+Remember: the 24 V control circuit is still live when the disconnect is pulled, because it's fed from the furnace.
+
+A capacitor can hold over 300 V long after the power is off."
+
+[sub_resource type="Resource" id="n_sh"]
+script = ExtResource("2_note")
+id = "superheat"
+title = "Superheat"
+category = "Refrigeration"
+body = "Superheat is how many degrees the suction gas has warmed past its boiling point.
+
+Superheat = suction line temperature − evaporator saturation temperature.
+
+It tells you how much of the evaporator is full of boiling liquid:
+- Low superheat: the coil is flooded, with liquid nearly reaching the end.
+- High superheat: the coil is starved, and refrigerant finishes boiling early.
+
+On a TXV system the valve holds superheat around 8 to 12°F until it can't anymore. Superheat that stays high on a TXV means it isn't getting enough liquid."
+
+[sub_resource type="Resource" id="n_sc"]
+script = ExtResource("2_note")
+id = "subcooling"
+title = "Subcooling"
+category = "Refrigeration"
+body = "Subcooling is how many degrees the liquid has cooled below its condensing point.
+
+Subcooling = condensing saturation temperature − liquid line temperature.
+
+It tells you how much liquid is stacked up in the condenser:
+- Low subcooling: not much liquid, usually an undercharge.
+- High subcooling: too much liquid backed up, from an overcharge or a restriction downstream.
+
+On TXV systems, charge is set by subcooling, usually 8 to 12°F. Check the unit's label for its target."
+
+[sub_resource type="Resource" id="n_txv"]
+script = ExtResource("2_note")
+id = "txv"
+title = "Metering devices: TXV vs piston"
+category = "Refrigeration"
+body = "The metering device drops the high-pressure liquid to low pressure as it enters the evaporator.
+
+- Piston (fixed orifice): a hole of a fixed size. Superheat changes with conditions, and these systems are charged by superheat using a chart.
+- TXV (thermostatic expansion valve): opens and closes to hold superheat steady. Charged by subcooling.
+
+Telling faults apart on a TXV system:
+- Undercharge: high superheat, low subcooling.
+- Restricted or stuck TXV: high superheat, normal to high subcooling."
+
+[sub_resource type="Resource" id="n_leak"]
+script = ExtResource("2_note")
+id = "leaks_epa"
+title = "Leaks and refrigerant rules"
+category = "Refrigeration"
+body = "Refrigerant doesn't wear out or get used up. If a system is low, it leaked.
+
+Common leak spots:
+- Service valve cores (Schrader cores).
+- Flare fittings and brazed joints.
+- Indoor coils, from corrosion.
+
+Find leaks with an electronic detector: move it slowly, about an inch per second, close to the joint. Confirm with bubble solution.
+
+Only EPA Section 608 certified technicians may buy or handle refrigerant. Venting it is illegal. As an apprentice, you find and fix the leak; a certified tech recovers and recharges."
+
+[sub_resource type="Resource" id="n_tools"]
+script = ExtResource("2_note")
+id = "tools_intro"
+title = "Your tools"
+category = "Basics"
+body = "Number keys pick a tool. Left click uses it on what you're looking at, right click is the second action.
+
+1. Hands: interact (E works with any tool).
+2. Multimeter: R cycles the mode (V, Ω, µF). Left click places the red probe, right click the black probe.
+3. Clamp meter: left click a wire to read amps.
+4. Gauges: left click a service port to connect a hose, or a pipe to attach a temperature clamp. Right click removes it.
+5. Thermometer: left click an air grille or register.
+6. Leak detector: hold it near joints and listen.
+7. Screwdriver: remove panels, discharge capacitors, tighten valve cores.
+
+Tab opens this notebook. J opens the job tablet."
+
+[resource]
+script = ExtResource("1_nb")
+notes = Array[ExtResource("2_note")]([SubResource("n_tools"), SubResource("n_pt"), SubResource("n_air"), SubResource("n_ice"), SubResource("n_dt"), SubResource("n_meter"), SubResource("n_24v"), SubResource("n_cap"), SubResource("n_safety"), SubResource("n_sh"), SubResource("n_sc"), SubResource("n_txv"), SubResource("n_leak")])

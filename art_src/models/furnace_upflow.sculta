@@ -1,0 +1,30 @@
+# Upflow gas furnace on a return platform with a cased A-coil and supply plenum,
+# plus the hallway return grille and filter.
+# Z-up, meters. Origin: floor under the furnace center. Front (doors) faces -Y.
+# The closet wall's hall face is at Y = -1.05, and the grille is centered at X = 0.575.
+
+platform = box(0.58, 0.76, 0.35) | align_z0(0) | mat("galv", color=(0.62,0.64,0.65), metallic=0.8, roughness=0.45)
+return_box = box(0.6, 0.62, 0.5) | move(0.575, -0.64, 0.4) | mat("galv", color=(0.62,0.64,0.65), metallic=0.8, roughness=0.45)
+
+# Cabinet with a pocket behind the lower (blower) door.
+cabinet = box(0.53, 0.72, 1.02) | align_z0(0.35) | cut(box(0.46, 0.3, 0.46), at=(0, -0.26, 0.62)) | mat("furnace_paint", color=(0.86,0.85,0.82), metallic=0.2, roughness=0.5)
+door_lower = box(0.5, 0.015, 0.5) | move(0, -0.3675, 0.62) | mat("furnace_paint", color=(0.86,0.85,0.82), metallic=0.2, roughness=0.5)
+door_upper = box(0.5, 0.015, 0.46) | cut(box(0.3, 0.05, 0.03) | array(3, (0, 0, 0.06)), at=(0, 0, 0.1)) | move(0, -0.3675, 1.11) | mat("furnace_paint", color=(0.86,0.85,0.82), metallic=0.2, roughness=0.5)
+brand_plate = box(0.14, 0.004, 0.04) | move(0, -0.377, 1.28) | mat("chrome", color=(0.8,0.8,0.82), metallic=1, roughness=0.2)
+
+# Inside the blower compartment.
+blower = cyl(0.13, 0.28, axis=x) | cut(cyl(0.1, 0.3, axis=x)) | move(-0.04, -0.2, 0.5) | mat("blower", color=(0.25,0.27,0.28), metallic=0.6, roughness=0.5)
+control_board = box(0.16, 0.012, 0.11) | move(0.13, -0.116, 0.76) | mat("pcb", color=(0.05,0.35,0.15), roughness=0.6)
+terminal_strip = box(0.1, 0.014, 0.018) | move(0.13, -0.124, 0.72) | mat("term_strip", color=(0.92,0.9,0.85), roughness=0.6)
+terminal_screws = box(0.008, 0.012, 0.008) | array(5, (0.02, 0, 0)) | move(0.09, -0.132, 0.72) | mat("brass", color=(0.78,0.6,0.28), metallic=1, roughness=0.3)
+transformer = box(0.05, 0.045, 0.05) | move(-0.16, -0.13, 0.78) | mat("xfmr", color=(0.15,0.15,0.16), metallic=0.4, roughness=0.6)
+service_switch = box(0.02, 0.07, 0.11) | add(box(0.015, 0.012, 0.03), at=(0.015, 0, 0.01)) | move(0.275, -0.2, 1.2) | mat("switch_plate", color=(0.95,0.95,0.92), roughness=0.4)
+
+coil_case = box(0.53, 0.55, 0.6) | align_z0(1.37) | move(0, -0.085, 0) | mat("coil_case", color=(0.3,0.3,0.32), metallic=0.4, roughness=0.5)
+coil_lines = tube([(0.27, 0.05, 1.5), (0.4, 0.05, 1.5), (0.4, 0.05, 2.7)], r=0.022) | mat("armaflex", color=(0.05,0.05,0.05), roughness=0.85)
+supply_plenum = box(0.53, 0.55, 0.73) | align_z0(1.97) | move(0, -0.085, 0) | mat("galv", color=(0.62,0.64,0.65), metallic=0.8, roughness=0.45)
+flue = cyl(0.065, 1.33) | move(0.12, 0.28, 2.035) | mat("galv", color=(0.62,0.64,0.65), metallic=0.8, roughness=0.45)
+
+# Return grille (on the hall face of the wall) with the filter behind it.
+return_grille = box(0.7, 0.02, 0.5) | cut(box(0.6, 0.04, 0.012) | array(12, (0, 0, 0.033)), at=(0, 0, -0.18)) | move(0.575, -1.06, 0.6) | mat("grille_white", color=(0.93,0.93,0.91), metallic=0.1, roughness=0.5)
+filter = box(0.62, 0.025, 0.42) | move(0.575, -1.035, 0.6) | mat("filter_media", color=(0.92,0.9,0.86), roughness=0.95)

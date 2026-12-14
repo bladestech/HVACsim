@@ -1,0 +1,54 @@
+# Single-story ranch house and lot for the apprentice service calls.
+# Z-up, meters. House footprint X 0..12, Y 0..9; the front (door) faces -Y.
+# Layout: living room (west) and kitchen (east) at the front, a hallway at Y 5..6.2,
+# and a furnace closet (X 0..2), bedroom, bath and bedroom along the back.
+# The condenser pad sits outside the west wall, next to the furnace closet.
+
+# --- Lot ---
+driveway = box(4.0, 14, 0.04) | move(9.6, -7.0, -0.0) | mat("concrete", color=(0.62,0.61,0.58), roughness=0.9)
+walkway = box(1.2, 4.0, 0.04) | move(4.5, -2.0, -0.0) | add(box(4.0, 1.2, 0.04), at=(6.4, -3.4, 0.0)) | mat("concrete", color=(0.62,0.61,0.58), roughness=0.9)
+condenser_pad = box(1.0, 1.0, 0.08) | move(-1.0, 7.6, 0.02) | mat("concrete", color=(0.62,0.61,0.58), roughness=0.9)
+slab = box(12.4, 9.4, 0.12) | move(6, 4.5, -0.06) | mat("concrete", color=(0.62,0.61,0.58), roughness=0.9)
+
+# --- Exterior walls (0.2 thick, 2.8 tall) with door and window openings ---
+_door = box(1.0, 0.6, 2.1)
+_win_x = box(1.4, 0.6, 1.2)
+_win_y = box(0.6, 1.4, 1.2)
+ext_walls = box(12, 0.2, 2.8) | move(6, 0.1, 1.4) | add(box(12, 0.2, 2.8), at=(6, 8.9, 1.4)) | add(box(0.2, 9, 2.8), at=(0.1, 4.5, 1.4)) | add(box(0.2, 9, 2.8), at=(11.9, 4.5, 1.4)) | cut(_door, at=(4.5, 0.1, 1.05)) | cut(_win_x, at=(2.2, 0.1, 1.5)) | cut(_win_x, at=(9.3, 0.1, 1.5)) | cut(_win_x, at=(4.2, 8.9, 1.5)) | cut(_win_x, at=(10.2, 8.9, 1.5)) | cut(_win_y, at=(11.9, 2.6, 1.5)) | cut(_win_y, at=(0.1, 2.6, 1.5)) | mat("siding", color=(0.78,0.76,0.70), roughness=0.8)
+trim = box(12.1, 0.22, 0.15) | move(6, 0.1, 0.075) | add(box(12.1, 0.22, 0.15), at=(6, 8.9, 0.075)) | add(box(0.22, 9.1, 0.15), at=(0.1, 4.5, 0.075)) | add(box(0.22, 9.1, 0.15), at=(11.9, 4.5, 0.075)) | mat("trim_white", color=(0.92,0.92,0.9), roughness=0.6)
+glass = box(1.4, 0.02, 1.2) | move(2.2, 0.1, 1.5) | add(box(1.4, 0.02, 1.2), at=(9.3, 0.1, 1.5)) | add(box(1.4, 0.02, 1.2), at=(4.2, 8.9, 1.5)) | add(box(1.4, 0.02, 1.2), at=(10.2, 8.9, 1.5)) | add(box(0.02, 1.4, 1.2), at=(11.9, 2.6, 1.5)) | add(box(0.02, 1.4, 1.2), at=(0.1, 2.6, 1.5)) | mat("window_glass", color=(0.6,0.7,0.75,0.25), metallic=0.1, roughness=0.05, alpha=0.25)
+front_door = box(0.95, 0.05, 2.05) | rot(0, 0, -100) | move(4.0, 0.55, 1.03) | mat("door_red", color=(0.45,0.1,0.08), roughness=0.5)
+
+# --- Interior walls (0.1 thick, 2.7 tall) ---
+_open_wide = box(2.0, 0.4, 2.3)
+_open_door = box(0.85, 0.4, 2.1)
+hall_wall_s = box(11.6, 0.1, 2.7) | move(6, 5.0, 1.35) | cut(_open_wide, at=(3.0, 5.0, 1.15)) | cut(_open_wide, at=(9.0, 5.0, 1.15)) | mat("wall_paint", color=(0.88,0.86,0.80), roughness=0.85)
+hall_wall_n = box(11.6, 0.1, 2.7) | move(6, 6.2, 1.35) | cut(_open_door, at=(0.75, 6.2, 1.05)) | cut(_open_door, at=(3.45, 6.2, 1.05)) | cut(_open_door, at=(7.3, 6.2, 1.05)) | cut(_open_door, at=(9.6, 6.2, 1.05)) | cut(box(0.66, 0.4, 0.46), at=(1.575, 6.2, 0.6)) | mat("wall_paint", color=(0.88,0.86,0.80), roughness=0.85)
+room_walls = box(0.1, 2.6, 2.7) | move(2.0, 7.55, 1.35) | add(box(0.1, 2.6, 2.7), at=(6.5, 7.55, 1.35)) | add(box(0.1, 2.6, 2.7), at=(8.5, 7.55, 1.35)) | mat("wall_paint", color=(0.88,0.86,0.80), roughness=0.85)
+baseboards = box(11.6, 0.12, 0.08) | move(6, 5.0, 0.04) | add(box(11.6, 0.12, 0.08), at=(6, 6.2, 0.04)) | mat("trim_white", color=(0.92,0.92,0.9), roughness=0.6)
+
+# --- Floors and ceiling ---
+floor_wood = box(11.6, 6.1, 0.02) | move(6, 3.15, 0.01) | mat("floor_oak", color=(0.55,0.38,0.22), roughness=0.55)
+floor_carpet = box(11.6, 2.5, 0.02) | move(6, 7.6, 0.01) | mat("carpet", color=(0.6,0.58,0.53), roughness=1)
+ceiling = box(11.6, 8.6, 0.1) | move(6, 4.5, 2.75) | mat("ceiling_white", color=(0.95,0.95,0.93), roughness=0.9)
+
+# --- Roof: gable running east-west ---
+roof = extrude2d([(-0.5, 0), (9.5, 0), (4.5, 1.9)], -0.4, 12.4) | rot(90, 0, 90) | move(0, 0, 2.8) | mat("shingles", color=(0.22,0.21,0.2), roughness=0.95)
+fascia = box(12.8, 0.04, 0.2) | move(6, -0.5, 2.85) | add(box(12.8, 0.04, 0.2), at=(6, 9.5, 2.85)) | mat("trim_white", color=(0.92,0.92,0.9), roughness=0.6)
+
+# --- HVAC fixtures built into the house ---
+thermostat = box(0.09, 0.025, 0.12) | bevel(vertical, 0.008) | move(5.5, 5.0625, 1.5) | mat("tstat_body", color=(0.95,0.95,0.94), roughness=0.4)
+thermostat_screen = box(0.055, 0.004, 0.04) | move(5.5, 5.076, 1.52) | mat("tstat_screen", color=(0.1,0.35,0.45), emissive=(0.1,0.4,0.5), roughness=0.2)
+_reg = box(0.3, 0.15, 0.012) | cut(box(0.26, 0.012, 0.03) | array(5, (0, 0.025, 0)), at=(0, -0.05, 0))
+register_living = _reg | move(3.0, 4.2, 2.694) | mat("grille_white", color=(0.93,0.93,0.91), roughness=0.5)
+registers = _reg | move(9.5, 3.5, 2.694) | add(_reg, at=(4.2, 7.8, 2.694)) | add(_reg, at=(10.2, 7.8, 2.694)) | add(_reg, at=(7.5, 7.4, 2.694)) | mat("grille_white", color=(0.93,0.93,0.91), roughness=0.5)
+
+# --- Furniture (blocky stand-ins) ---
+counters = box(0.62, 3.6, 0.9) | move(11.49, 2.6, 0.45) | add(box(2.6, 0.62, 0.9), at=(10.0, 4.6, 0.45)) | mat("cabinet_wood", color=(0.35,0.25,0.18), roughness=0.6)
+countertop = box(0.66, 3.6, 0.04) | move(11.47, 2.6, 0.92) | add(box(2.6, 0.66, 0.04), at=(10.0, 4.58, 0.92)) | mat("granite", color=(0.25,0.25,0.26), metallic=0.1, roughness=0.3)
+fridge = box(0.8, 0.75, 1.8) | move(8.1, 4.5, 0.9) | mat("steel", color=(0.75,0.76,0.77), metallic=0.9, roughness=0.3)
+sofa = box(2.2, 0.9, 0.45) | move(2.4, 3.6, 0.225) | add(box(2.2, 0.2, 0.85), at=(2.4, 4.0, 0.425)) | add(box(0.2, 0.9, 0.65), at=(1.2, 3.6, 0.325)) | add(box(0.2, 0.9, 0.65), at=(3.6, 3.6, 0.325)) | mat("fabric_blue", color=(0.2,0.27,0.38), roughness=0.95)
+coffee_table = box(1.1, 0.6, 0.42) | move(2.4, 2.4, 0.21) | mat("cabinet_wood", color=(0.35,0.25,0.18), roughness=0.6)
+tv_stand = box(1.6, 0.4, 0.5) | move(2.4, 0.45, 0.25) | add(box(1.4, 0.06, 0.8), at=(2.4, 0.45, 0.95)) | mat("trim_black", color=(0.05,0.05,0.05), roughness=0.5)
+dining = box(1.4, 0.9, 0.75) | move(6.2, 2.5, 0.375) | mat("cabinet_wood", color=(0.35,0.25,0.18), roughness=0.6)
+beds = box(1.6, 2.0, 0.55) | move(4.2, 7.8, 0.275) | add(box(1.6, 2.0, 0.55), at=(10.2, 7.8, 0.275)) | mat("bedding", color=(0.85,0.84,0.8), roughness=1)

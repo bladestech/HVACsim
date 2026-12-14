@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="JobDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/job_def.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+id = "02_fan_capacitor"
+title = "Humming outdoor unit"
+customer = "Marcus Webb"
+complaint = "The outside unit hums but the fan on top isn't spinning. It clicks off after a while. Warm air inside."
+min_level = 2
+pay = 160
+xp = 150
+outdoor_f = 97.0
+indoor_f = 82.0
+effects = {"cap_fan_uf": 0.35}
+prerun_seconds = 40.0
+required_fixes = PackedStringArray("capacitor")
+verify = PackedStringArray("cap_test", "fan_amps")
+mentor_intro = "This one's electrical, so we do it by the book: power off, verify dead, discharge, then touch. Customer says the outdoor fan hums but won't spin. Go have a look and listen."
+hints = PackedStringArray("Watch the unit run. If the fan hums but won't spin and the compressor cuts out on its own, the fan isn't getting its start help from the run capacitor.", "Pull the disconnect next to the unit, then use your screwdriver to take off the service panel. Check with the meter that L1 to L2 at the contactor reads 0 V.", "A run capacitor can hold a charge after the power is off. Discharge it with your insulated screwdriver, then set the meter to µF and test across C and FAN. The label says it should read 5 µF, within 6 percent.", "Grab a matching 45/5 µF dual capacitor from the van and swap it in. Same rating, not just same size.", "Put the disconnect back in. Clamp the fan wire: a healthy fan motor here pulls about 1.1 A.")
+diagnosis_question = "Why won't the outdoor fan spin?"
+diagnosis_options = PackedStringArray("Fan motor burned out", "Fan side of the run capacitor failed", "Contactor stuck open", "No power to the unit")
+diagnosis_correct = 1
+debrief = "The fan motor needs the capacitor to create a second, shifted magnetic field so it knows which way to turn. Without it the motor just hums and gets hot.
+
+With no fan moving air across the outdoor coil, the heat can't leave the refrigerant. Head pressure climbed past 600 psig, the compressor overheated, and its internal overload opened. That's the clicking off the customer heard.
+
+You measured the fan side at a fraction of its 5 µF rating, so the capacitor was the cause. If it had tested good, the next suspect would be the fan motor itself: check its windings for an open circuit with the meter on ohms.
+
+Never skip the discharge step. That capacitor can hold over 300 volts."
+notebook_unlocks = PackedStringArray("meter_basics", "run_capacitor", "electrical_safety", "contactor_24v")

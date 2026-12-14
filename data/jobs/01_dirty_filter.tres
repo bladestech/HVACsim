@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="JobDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/job_def.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+id = "01_dirty_filter"
+title = "Iced line, warm house"
+customer = "Linda Park"
+complaint = "The AC has been running all day and the house won't get below 80. There's ice on the pipe going into the outside unit."
+min_level = 1
+pay = 110
+xp = 100
+outdoor_f = 93.0
+indoor_f = 81.0
+effects = {"filter_restriction": 0.82}
+prerun_seconds = 900.0
+required_fixes = PackedStringArray("filter")
+verify = PackedStringArray("delta_t")
+mentor_intro = "Morning. First call is an easy one, so you take the lead and I'll talk you through it on the radio. Customer says it runs all day and there's ice on the line outside. Start with the basics: thermostat, filter, then look at the equipment."
+hints = PackedStringArray("Start with what the customer can see: check the thermostat, then pull the filter at the return grille in the hallway.", "Ice on the big insulated line means the indoor coil is running below freezing. The most common cause is not enough air moving across it.", "Grab a 16x25x1 filter from the van and swap it. The coil is still a block of ice, so set the thermostat to mode OFF and fan ON to thaw it.", "When the line outside is clear of ice, set it back to COOL. Use the thermometer on the return grille and a supply register, and look for an 18 to 22 degree split.")
+diagnosis_question = "What's causing the ice and the warm house?"
+diagnosis_options = PackedStringArray("Low refrigerant charge", "Restricted airflow from a dirty filter", "Failing compressor", "Thermostat set wrong")
+diagnosis_correct = 1
+debrief = "A clogged filter starves the indoor coil of air. With less warm air to absorb heat from, the refrigerant in the coil boils at a lower temperature. Once that drops below 32°F, moisture from the air freezes on the coil, which blocks even more air, and it snowballs.
+
+Low charge can also ice a coil, so the filter isn't always the answer. That's why you check airflow first: it's cheap and fast. If the coil had stayed iced with a clean filter and the blower running, the next step would be gauges.
+
+Always thaw a frozen coil completely before judging the charge. Readings taken on an iced coil will lie to you."
+notebook_unlocks = PackedStringArray("airflow_filter", "frozen_coil", "delta_t", "pt_chart")

@@ -1,0 +1,18 @@
+# Service van for the fictional Kestrel Comfort Services.
+# Z-up, meters. Origin: ground under the van center. The nose points +X; the logo side faces -Y.
+
+body = box(3.4, 2.0, 2.05) | bevel(top_rim, 0.08, segs=3) | move(-0.85, 0, 1.38) | mat("van_white", color=(0.93,0.93,0.92), metallic=0.4, roughness=0.3)
+cab = box(1.5, 2.0, 1.35) | bevel(top_rim, 0.12, segs=3) | move(1.6, 0, 1.03) | mat("van_white", color=(0.93,0.93,0.92), metallic=0.4, roughness=0.3)
+cab_slope = extrude2d([(0.85, 1.7), (1.7, 1.7), (0.85, 2.4)], -1.0, 1.0) | rot(90, 0, 0) | mat("van_white", color=(0.93,0.93,0.92), metallic=0.4, roughness=0.3)
+windshield = box(0.95, 1.8, 0.02) | rot(0, 39.5, 0) | move(1.285, 0, 2.065) | mat("glass_dark", color=(0.05,0.07,0.09), metallic=0.2, roughness=0.08)
+side_windows = box(0.7, 2.02, 0.45) | move(1.85, 0, 1.45) | mat("glass_dark", color=(0.05,0.07,0.09), metallic=0.2, roughness=0.08)
+bumpers = box(0.15, 2.04, 0.25) | move(2.4, 0, 0.45) | add(box(0.15, 2.04, 0.25), at=(-2.6, 0, 0.45)) | mat("trim_black", color=(0.06,0.06,0.06), roughness=0.7)
+skirt = box(5.2, 1.96, 0.25) | move(-0.2, 0, 0.42) | mat("trim_black", color=(0.06,0.06,0.06), roughness=0.7)
+wheels = cyl(0.38, 0.24, axis=y) | array(2, (0, 1.76, 0)) | array(2, (3.4, 0, 0)) | move(-1.9, -0.88, 0.38) | mat("tire", color=(0.04,0.04,0.04), roughness=0.9)
+hubs = cyl(0.17, 0.26, axis=y) | array(2, (0, 1.76, 0)) | array(2, (3.4, 0, 0)) | move(-1.9, -0.88, 0.38) | mat("hub", color=(0.6,0.6,0.62), metallic=1, roughness=0.3)
+headlights = box(0.04, 0.3, 0.15) | array(2, (0, 1.5, 0)) | move(2.36, -0.75, 0.82) | mat("lens", color=(1,1,0.95), emissive=(0.6,0.6,0.55), roughness=0.1)
+stripe = box(3.4, 0.01, 0.12) | move(-0.85, -1.005, 0.85) | mat("kestrel_teal", color=(0.0,0.45,0.48), roughness=0.4)
+logo = text3d("KESTREL COMFORT", height=0.22, depth=0.012) | rot(90, 0, 0) | move(-0.85, -1.0, 1.75) | mat("kestrel_teal", color=(0.0,0.45,0.48), roughness=0.4)
+tagline = text3d("HEATING  COOLING  REFRIGERATION", height=0.08, depth=0.008) | rot(90, 0, 0) | move(-0.85, -1.0, 1.5) | mat("trim_black", color=(0.06,0.06,0.06), roughness=0.7)
+rear_doors = box(0.04, 1.9, 1.85) | move(-2.57, 0, 1.33) | mat("van_white", color=(0.93,0.93,0.92), metallic=0.4, roughness=0.3)
+ladder_rack = box(3.0, 0.05, 0.05) | array(2, (0, 1.4, 0)) | move(-0.9, -0.7, 2.48) | mat("rack", color=(0.3,0.3,0.32), metallic=0.8, roughness=0.4)

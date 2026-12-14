@@ -18,7 +18,7 @@ A realistic 3D HVAC and refrigeration career game in Godot 4. You start as an ap
 
 ## Phases
 0. **Setup:** Godot, git, sculta pipeline, folder layout, dev sandbox. *(done)*
-1. **Apprentice slice:**
+1. **Apprentice slice** *(first playable done: 3 jobs, all 7 tools, mentor, notebook, saves. Next: art pass, more polish)*:
    - **World and controls:** first-person controller, interaction system and tool belt. One house with a split system (condenser, furnace and coil, thermostat, ducts, filter, disconnect).
    - **Simulation:** the refrigeration cycle, plus the 24V controls (thermostat, contactor, capacitor, motors).
    - **Tools:** gauges, multimeter, clamp meter, thermometers.

@@ -7,8 +7,13 @@ config_version=5
 
 config/name="HVACsim"
 config/description="Realistic HVAC and refrigeration career sim."
-run/main_scene="res://scenes/dev/sandbox.tscn"
+run/main_scene="res://scenes/ui/dispatch.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
+
+[autoload]
+
+Events="*res://scripts/autoload/events.gd"
+GameState="*res://scripts/autoload/game_state.gd"
 
 [display]
 

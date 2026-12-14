@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="JobDef" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/jobs/job_def.gd" id="1_job"]
+
+[resource]
+script = ExtResource("1_job")
+id = "03_low_charge"
+title = "Cools, but not like it used to"
+customer = "The Okafor family"
+complaint = "It still blows cool, just not cold. It runs all afternoon and never catches up. Getting worse every summer."
+min_level = 3
+pay = 220
+xp = 200
+outdoor_f = 95.0
+indoor_f = 79.0
+effects = {"cycle.charge": 0.72, "leak_rate": 0.0003, "leaks": ["port.suction_core"]}
+prerun_seconds = 300.0
+required_fixes = PackedStringArray("leak", "recharge")
+verify = PackedStringArray("superheat", "subcooling")
+mentor_intro = "Today you get the gauges. 'Worse every summer' usually means something slowly changing. Filter's new and the outdoor fan runs, so let's see what the refrigerant side says."
+hints = PackedStringArray("Connect the blue hose to the big suction port and the red hose to the small liquid port. Clamp the pipe probes on the suction line and the liquid line.", "Read superheat and subcooling. This unit has a TXV, so normal is about 10 superheat and 10 subcooling.", "High superheat with almost no subcooling means the system is starving for refrigerant. Refrigerant doesn't get used up, so it's leaking somewhere.", "Sweep the leak detector slowly around the service valves and the brazed joints. Tighten a leaking valve core with the core tool on your screwdriver.", "Once the leak is fixed, use the tablet to call Ray to recover and recharge. You can't handle refrigerant until you're certified. Then check superheat and subcooling again.")
+diagnosis_question = "What's wrong with this system?"
+diagnosis_options = PackedStringArray("Dirty outdoor coil", "Overcharged system", "Low refrigerant charge from a leak", "Stuck TXV")
+diagnosis_correct = 2
+debrief = "High superheat means the refrigerant boiled off early in the coil, so the last part of the coil wasn't doing any work. Low subcooling means there wasn't a solid column of liquid built up in the condenser. Together, on a TXV system, they point to an undercharge.
+
+A stuck or restricted TXV can also cause high superheat, but subcooling would be normal or high, because the liquid backs up in the condenser. That one difference is how you tell them apart.
+
+Refrigerant is a sealed loop: if it's low, it leaked. Topping it off without finding the leak just puts refrigerant into the air and brings you back next summer. Loose valve cores are one of the most common leaks."
+notebook_unlocks = PackedStringArray("superheat", "subcooling", "txv", "leaks_epa")
