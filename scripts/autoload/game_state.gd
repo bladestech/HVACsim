@@ -28,6 +28,7 @@ var last_result: Dictionary = {}
 var persist := true                  ## Tests turn this off so they never touch the player's save.
 
 var notebook: NotebookDef
+var dev_shot := false                ## Running for an automated screenshot: leave the mouse alone.
 
 
 func _ready() -> void:
@@ -37,9 +38,16 @@ func _ready() -> void:
 
 
 ## Dev aid: "-- --shot=<png>" saves a screenshot of whatever scene runs, then quits.
+## In shot mode the window stays off-screen, never takes focus and never grabs the mouse,
+## so it can run while someone is working on the same machine.
 func _dev_screenshot() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--shot="):
+			dev_shot = true
+			var w := get_window()
+			w.set_flag(Window.FLAG_NO_FOCUS, true)
+			w.position = Vector2i(-12000, -12000)
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 			var path := a.substr(7)
 			await get_tree().create_timer(3.5).timeout
 			get_viewport().get_texture().get_image().save_png(path)

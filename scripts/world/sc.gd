@@ -11,7 +11,10 @@ static func v(x: float, y: float, z: float) -> Vector3:
 ## Returns {mesh_name: StaticBody3D} so callers can toggle bodies (e.g. a removable panel).
 static func add_collision(root: Node, skip: PackedStringArray = []) -> Dictionary:
 	var bodies := {}
-	for n in root.find_children("*", "MeshInstance3D", true, false):
+	var meshes := root.find_children("*", "MeshInstance3D", true, false)
+	if root is MeshInstance3D:
+		meshes.append(root)
+	for n in meshes:
 		var mi := n as MeshInstance3D
 		if skip.has(mi.name) or mi.mesh == null:
 			continue

@@ -44,66 +44,88 @@ func _spawn(script_path: String, pos: Vector3, yaw_deg: float) -> Node3D:
 
 
 func _build_environment() -> void:
-	var sky_mat := ProceduralSkyMaterial.new()
-	sky_mat.sky_top_color = Color(0.3, 0.5, 0.8)
-	sky_mat.sky_horizon_color = Color(0.72, 0.78, 0.85)
-	sky_mat.ground_horizon_color = Color(0.5, 0.52, 0.5)
-	sky_mat.ground_bottom_color = Color(0.2, 0.22, 0.2)
-	sky_mat.sun_angle_max = 20.0
+	# Physically based sky: the sun disk, horizon haze and sky color all follow the sun.
+	var sky_mat := PhysicalSkyMaterial.new()
+	sky_mat.rayleigh_coefficient = 2.0
+	sky_mat.mie_coefficient = 0.004
+	sky_mat.turbidity = 4.0
+	sky_mat.sun_disk_scale = 1.0
+	sky_mat.ground_color = Color(0.25, 0.27, 0.22)
+	sky_mat.energy_multiplier = 1.0
 	var sky := Sky.new()
 	sky.sky_material = sky_mat
+	sky.radiance_size = Sky.RADIANCE_SIZE_256
 	var env := Environment.new()
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 1.0
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.0
+	env.tonemap_exposure = 1.05
+	env.ssr_enabled = true
+	env.ssr_max_steps = 48
 	env.ssao_enabled = true
-	env.ssao_radius = 1.2
+	env.ssao_radius = 1.0
+	env.ssao_intensity = 1.6
 	env.ssil_enabled = true
+	env.ssil_intensity = 0.8
 	env.sdfgi_enabled = true
 	env.sdfgi_use_occlusion = true
+	env.sdfgi_bounce_feedback = 0.6
+	env.sdfgi_cascades = 5
+	env.sdfgi_min_cell_size = 0.1
 	env.glow_enabled = true
-	env.glow_intensity = 0.4
+	env.glow_intensity = 0.35
+	env.glow_bloom = 0.05
 	env.fog_enabled = true
-	env.fog_density = 0.0015
-	env.fog_light_color = Color(0.7, 0.76, 0.84)
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_depth_begin = 70.0
+	env.fog_depth_end = 400.0
+	env.fog_light_color = Color(0.72, 0.8, 0.9)
+	env.fog_sky_affect = 0.0
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.0012
+	env.volumetric_fog_albedo = Color(0.9, 0.92, 0.95)
+	env.volumetric_fog_anisotropy = 0.6
+	env.volumetric_fog_length = 48.0
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.05
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 
+	# Late-morning sun from the south-east.
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, 35, 0)
-	sun.light_energy = 1.25
-	sun.light_color = Color(1.0, 0.96, 0.9)
+	sun.rotation_degrees = Vector3(-42, 145, 0)
+	sun.light_energy = 1.6
+	sun.light_color = Color(1.0, 0.95, 0.86)
+	sun.light_angular_distance = 0.5
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 60.0
+	sun.shadow_blur = 1.0
+	sun.directional_shadow_max_distance = 90.0
+	sun.directional_shadow_split_1 = 0.06
+	sun.directional_shadow_split_2 = 0.18
+	sun.directional_shadow_split_3 = 0.45
+	sun.light_volumetric_fog_energy = 0.6
 	add_child(sun)
 
-	# Lawn: a big plane with a little roughness variation from noise.
-	var grass := StandardMaterial3D.new()
-	grass.albedo_color = Color(0.25, 0.36, 0.16)
-	grass.roughness = 0.95
-	var noise := NoiseTexture2D.new()
-	noise.noise = FastNoiseLite.new()
-	noise.noise.frequency = 0.08
-	noise.seamless = true
-	grass.albedo_texture = noise
-	grass.uv1_scale = Vector3(40, 40, 1)
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(160, 160)
-	var lawn := MeshInstance3D.new()
-	lawn.mesh = plane
-	lawn.material_override = grass
-	lawn.position = Sc.v(6, 4.5, -0.02)
-	add_child(lawn)
-	var ground := StaticBody3D.new()
-	var gs := CollisionShape3D.new()
-	gs.shape = WorldBoundaryShape3D.new()
-	ground.add_child(gs)
-	ground.position.y = -0.02
-	add_child(ground)
+	# Interior reflections (floors, glass, appliances).
+	var probe := ReflectionProbe.new()
+	probe.position = Sc.v(6, 4.5, 1.4)
+	probe.size = Vector3(11.6, 2.7, 8.6)
+	probe.interior = true
+	probe.box_projection = true
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	probe.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT
+	add_child(probe)
+
+	# The street, neighbor houses, yards, trees and grass (and the ground itself).
+	var hood := Node3D.new()
+	hood.name = "Neighborhood"
+	hood.set_script(load("res://scripts/world/neighborhood.gd"))
+	add_child(hood)
 
 
 func _dev_camera_args(player: Node3D) -> void:

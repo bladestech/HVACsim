@@ -35,6 +35,12 @@ godot --headless --path . -s tests/run_tests.gd        # simulation checks
 godot --headless --path . res://tests/playtest.tscn    # bot plays every job end to end
 ```
 
+To check visuals without a window popping up or grabbing the mouse, use the screenshot helper. The window opens off-screen and the game quits after saving:
+```powershell
+tools/shot.ps1 out.png res://scenes/world/job_site.tscn --cam=4,-21,1.7,20,2 --tool=3
+```
+`--cam=x,y,z,yaw,pitch` uses house coordinates (meters), and `--tool=N` is the 0-based hotbar slot.
+
 The dev sandbox (`scenes/dev/sandbox.tscn`) shows the generated models under realistic lighting. Right-drag orbits the camera and the mouse wheel zooms.
 
 ## Project layout

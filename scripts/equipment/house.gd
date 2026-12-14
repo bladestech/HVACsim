@@ -13,6 +13,7 @@ func _ready() -> void:
 	sys = SystemHost.find(self).system
 	var model: Node3D = MODEL.instantiate()
 	add_child(model)
+	Materials.apply(model)
 	Sc.add_collision(model, NO_COLLISION)
 	var screen: MeshInstance3D = model.get_node("thermostat_screen")
 	_screen_mat = StandardMaterial3D.new()

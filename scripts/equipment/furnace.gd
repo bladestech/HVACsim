@@ -24,6 +24,7 @@ func _ready() -> void:
 	sys = SystemHost.find(self).system
 	_model = MODEL.instantiate()
 	add_child(_model)
+	Materials.apply(_model)
 	_bodies = Sc.add_collision(_model, NO_COLLISION)
 	_door = _model.get_node("door_lower")
 	_blower = _model.get_node("blower")

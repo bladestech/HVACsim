@@ -32,6 +32,7 @@ func _ready() -> void:
 	sys = SystemHost.find(self).system
 	_model = MODEL.instantiate()
 	add_child(_model)
+	Materials.apply(_model)
 	_bodies = Sc.add_collision(_model, NO_COLLISION)
 	_fan = _model.get_node("fan")
 	_compressor = _model.get_node("compressor")

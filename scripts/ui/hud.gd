@@ -12,6 +12,7 @@ var _prompt: RichTextLabel
 var _readout: RichTextLabel
 var _readout_panel: PanelContainer
 var _toolbar: HBoxContainer
+var _icons: ItemIcons
 var _objectives: RichTextLabel
 var _mentor_panel: PanelContainer
 var _mentor_text: RichTextLabel
@@ -88,9 +89,12 @@ func _build_hud() -> void:
 
 	_toolbar = HBoxContainer.new()
 	_toolbar.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_toolbar.position = Vector2(-470, -76)
+	_toolbar.position = Vector2(-468, -118)
 	_toolbar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toolbar.add_theme_constant_override("separation", 6)
 	_root.add_child(_toolbar)
+	_icons = ItemIcons.new()
+	add_child(_icons)
 
 	_mentor_panel = PanelContainer.new()
 	_mentor_panel.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
@@ -130,11 +134,33 @@ func _refresh_toolbar() -> void:
 		var active: bool = i == player.current
 		p.add_theme_stylebox_override("panel", UIKit.panel_style(
 			Color(0.0, 0.42, 0.42, 0.92) if active else Color(0.06, 0.08, 0.09, 0.75), 8))
-		p.custom_minimum_size = Vector2(126, 0)
+		p.custom_minimum_size = Vector2(128, 0)
 		p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var l := UIKit.label("%d  %s" % [i + 1, t.display_name()], 14, UIKit.TEXT if active else UIKit.MUTED)
+		var col := VBoxContainer.new()
+		col.add_theme_constant_override("separation", 0)
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_child(col)
+		var icon := TextureRect.new()
+		icon.custom_minimum_size = Vector2(0, 64)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture = _icons.tool_icon(t.tool_id())
+		icon.modulate = Color.WHITE if active else Color(1, 1, 1, 0.7)
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if icon.texture == null:
+			# No model (bare hands): a large glyph keeps the slots even.
+			var g := UIKit.label("✋" if t.tool_id() == "hands" else "", 34, UIKit.TEXT if active else UIKit.MUTED)
+			g.custom_minimum_size = Vector2(0, 64)
+			g.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			g.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			col.add_child(g)
+		else:
+			col.add_child(icon)
+		var l := UIKit.label("%d  %s" % [i + 1, t.display_name()], 12, UIKit.TEXT if active else UIKit.MUTED)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		p.add_child(l)
+		l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		l.clip_text = true
+		col.add_child(l)
 		_toolbar.add_child(p)
 
 
@@ -330,10 +356,20 @@ func _build_van(box: VBoxContainer) -> void:
 	for id in GameState.PARTS:
 		var info: Dictionary = GameState.PARTS[id]
 		var row := HBoxContainer.new()
+		var icon := TextureRect.new()
+		icon.custom_minimum_size = Vector2(48, 48)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture = _icons.part_icon(id)
+		row.add_child(icon)
+		row.add_theme_constant_override("separation", 10)
 		var l := UIKit.label("%s   ($%d)" % [info.name, info.cost], 16)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(l)
-		row.add_child(UIKit.label("in pouch: %d" % int(player.inventory.get(id, 0)), 15, UIKit.MUTED))
+		var pouch := UIKit.label("in pouch: %d" % int(player.inventory.get(id, 0)), 15, UIKit.MUTED)
+		pouch.autowrap_mode = TextServer.AUTOWRAP_OFF
+		pouch.custom_minimum_size = Vector2(90, 0)
+		row.add_child(pouch)
 		row.add_child(UIKit.button("Take", func() -> void:
 			player.take_part(id)
 			_open("van")))

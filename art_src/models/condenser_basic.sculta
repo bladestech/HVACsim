@@ -9,9 +9,9 @@ t = 0.02
 base = box(w + 0.04, w + 0.04, 0.05) | align_z0(0) | mat("base_pan", color=(0.16,0.16,0.17), metallic=0.3, roughness=0.7)
 
 # Cabinet shell: open top, louvers on three sides, and an opening behind the service panel.
-_louver = box(w - 0.12, 0.05, 0.012)
-_slots = _louver | array(14, (0,0,0.045))
-cabinet = box(w, w, h) | shell(t, open_top=true) | align_z0(0.05) | cut(_slots, at=(-0.08, -w/2, 0.12)) | cut(_slots, at=(0, w/2, 0.12)) | cut(_slots | rot(0,0,90), at=(-w/2, 0, 0.12)) | cut(box(0.22, 0.06, 0.34), at=(0.22, -w/2, 0.56)) | mat("cabinet", color=(0.80,0.80,0.77), metallic=0.5, roughness=0.42)
+_louver = box(w - 0.12, 0.05, 0.016)
+_slots = _louver | array(28, (0,0,0.025))
+cabinet = box(w, w, h) | shell(t, open_top=true) | align_z0(0.05) | cut(_slots | scale(0.66,1,1), at=(-0.122, -w/2, 0.12)) | cut(_slots, at=(0, w/2, 0.12)) | cut(_slots | rot(0,0,90), at=(-w/2, 0, 0.12)) | cut(_slots | scale(0.8,1,1) | rot(0,0,90),at=(0.38,0.06,0.12)) | cut(box(0.22, 0.06, 0.34), at=(0.22, -w/2, 0.56)) | mat("cabinet", color=(0.80,0.80,0.77), metallic=0.5, roughness=0.42)
 
 # Coil wrapped inside the cabinet, notched for the control corner.
 coil = box(w - 0.06, w - 0.06, h - 0.1) | shell(0.03, open_top=true) | align_z0(0.08) | cut(box(0.30, 0.12, 0.40), at=(0.22, -0.34, 0.56)) | mat("coil_fins", color=(0.55,0.57,0.58), metallic=0.85, roughness=0.38)
@@ -47,3 +47,15 @@ line_liquid = tube([(0.43, -0.26, 0.20), (0.68, -0.26, 0.20), (0.78, -0.26, 0.38
 disconnect_box = box(0.04, 0.2, 0.28) | move(0.98, 0.32, 1.25) | mat("disc_box", color=(0.45,0.47,0.46), metallic=0.5, roughness=0.5)
 disconnect_pullout = box(0.03, 0.12, 0.08) | move(0.945, 0.32, 1.28) | mat("pullout", color=(0.1,0.1,0.1), roughness=0.6)
 whip = tube([(0.98, 0.32, 1.11), (0.98, 0.32, 0.6), (0.7, 0.2, 0.42), (0.42, 0.1, 0.42)], r=0.012) | mat("whip", color=(0.25,0.25,0.25), roughness=0.6)
+
+# Folded corner rails and pitched intake blades
+posts = box(0.048,0.048,0.8) | bevel(vertical,0.008,2) | array(2,(0.73,0,0)) | array(2,(0,0.73,0)) | move(-0.365,-0.365,0.45) | mat("cabinet")
+_blades = box(0.62,0.022,0.003) | rot(32,0,0) | array(28,(0,0,0.025))
+louvers = _blades | move(0,0.384,0.12) | add(_blades | rot(0,0,90),at=(-0.384,0,0.12)) | add(_blades | scale(0.8,1,1) | rot(0,0,-90),at=(0.384,0.06,0.12)) | add(_blades | scale(0.66,1,1) | rot(0,0,180),at=(-0.122,-0.384,0.12)) | mat("cabinet",color=(0.71,0.72,0.69))
+fin_pack = box(0.007,0.006,0.69) | array(48,(0,0.01,0)) | move(0.352,-0.175,0.45) | add(box(0.004,0.007,0.69) | array(38,(0.01,0,0)),at=(-0.315,-0.352,0.45)) | mat("metal_dark",color=(0.18,0.21,0.21))
+terminal_cover = box(0.085,0.064,0.104) | bevel(all,0.01,2) | move(-0.05,-0.042,0.29) | mat("trim_black")
+refrigerant_sweeps = tube(bezier([(-0.05,0.08,0.465),(-0.05,0.08,0.68),(0.23,0.15,0.61),(0.3,0.19,0.38),(0.27,-0.26,0.2),(0.38,-0.26,0.2)]),r=0.007) | add(tube(bezier([(0.06,0.08,0.27),(0.24,0.08,0.27),(0.22,-0.16,0.12),(0.38,-0.16,0.12)]),r=0.012)) | mat("copper")
+# Fixed nameplate below the removable panel
+data_plate = box(0.185,0.004,0.103) | move(0.216,-0.382,0.275) | mat("plate",color=(0.87,0.88,0.84))
+inscription = text3d("CALVERN",height=0.023,depth=0.002) | add(text3d("CV36   R410A",height=0.01,depth=0.002),at=(0,-0.03,0)) | add(text3d("230V  60Hz",height=0.009,depth=0.002),at=(0,-0.047,0)) | rot(90,0,0) | move(0.216,-0.384,0.296) | mat("trim_black",color=(0.05,0.08,0.09))
+guard_rings = torus(0.065,0.0025) | add(torus(0.085,0.0025)) | add(torus(0.105,0.0025)) | add(torus(0.125,0.0025)) | add(torus(0.145,0.0025)) | add(torus(0.163,0.0025)) | add(torus(0.199,0.0025)) | add(torus(0.217,0.0025)) | add(torus(0.235,0.0025)) | add(torus(0.253,0.0025)) | add(torus(0.271,0.0025)) | add(torus(0.303,0.0025)) | move(0,0,0.895) | mat("grille",color=(0.09,0.1,0.11))

@@ -1,0 +1,28 @@
+# Neighborhood props. Each part is modelled at the origin (on the ground) and placed
+# by scripts/world/neighborhood.gd, which copies parts by name. Z-up, meters.
+
+mailbox_post = box(0.09, 0.09, 1.05) | align_z0(0) | add(box(0.42,0.16,0.044),at=(0.09,0,1.028)) | add(box(0.058,0.058,0.31) | rot(0,42,0),at=(0.12,0,0.895)) | mat("pole_wood", color=(0.38,0.3,0.22), roughness=0.9)
+mailbox = box(0.48, 0.2, 0.12) | add(cyl(0.1, 0.48, axis=x), at=(0, 0, 0.06)) | add(cyl(0.108,0.027,axis=x),at=(0.232,0,0.06)) | add(box(0.027,0.216,0.12),at=(0.232,0,0)) | add(box(0.065,0.04,0.021),at=(0.239,0,0.165)) | add(cyl(0.012,0.218,axis=y),at=(0.237,0,-0.05)) | move(0.1, 0, 1.11) | mat("mailbox", color=(0.12,0.12,0.13), metallic=0.5, roughness=0.4)
+mailbox_flag = box(0.02, 0.01, 0.16) | add(box(0.08, 0.01, 0.05), at=(0.04, 0, 0.06)) | add(cyl(0.024,0.019,axis=y),at=(0,0,-0.064)) | move(0.2, 0.105, 1.2) | mat("hydrant_red", color=(0.7,0.1,0.07), roughness=0.5)
+
+streetlight = cone(0.11, 0.065, 7.4) | align_z0(0) | add(tube([(0, 0, 7.2), (0.6, 0, 7.5), (1.7, 0, 7.55)], r=0.04)) | add(sphere(0.17) | scale(2.07,0.9,0.49) | add(cone(0.048,0.033,0.05),at=(-0.09,0,0.082)), at=(1.9, 0, 7.5)) | add(cyl(0.2, 0.5), at=(0, 0, 0.25)) | mat("metal_dark", color=(0.14,0.15,0.15), metallic=0.6, roughness=0.5)
+streetlight_lens = sphere(0.12) | scale(2.33,1,0.38) | move(1.9, 0, 7.43) | mat("chrome", color=(0.85,0.86,0.88), metallic=1, roughness=0.2)
+
+_link = torus(0.013,0.003) | scale(0.8,1,1.35) | rot(90,0,0)
+_chain = _link | add(_link | rot(0,0,90),at=(0,0,-0.021)) | array(3,(0,0,-0.042)) | add(_link | rot(0,35,0),at=(0.01,0,-0.127)) | add(_link | rot(0,90,90),at=(0.03,0,-0.135))
+_drape = _chain | add(_chain | rot(0,0,180),at=(0.064,0,0)) | add(_link | array(3,(0,0,0.021)),at=(0.064,0,0.021))
+hydrant = cyl(0.13, 0.6) | align_z0(0.05) | add(sphere(0.13), at=(0, 0, 0.65)) | add(cyl(0.06, 0.42, axis=x), at=(0, 0, 0.48)) | add(cyl(0.075, 0.2, axis=y), at=(0, -0.12, 0.42)) | add(cyl(0.2, 0.05), at=(0, 0, 0.025)) | add(cyl(0.035, 0.08), at=(0, 0, 0.8)) | add(cyl(0.156,0.034),at=(0,0,0.621)) | add(cyl(0.009,0.028,6) | radial(8,r=0.145),at=(0,0,0.644)) | add(cyl(0.016,0.028,6) | radial(8,r=0.168),at=(0,0,0.057)) | add(cyl(0.073,0.041,axis=x) | array(2,(0.38,0,0)),at=(-0.19,0,0.48)) | add(cyl(0.027,0.036,6,axis=x) | array(2,(0.437,0,0)),at=(-0.2185,0,0.48)) | add(cyl(0.094,0.042,axis=y),at=(0,-0.208,0.42)) | add(cyl(0.04,0.037,6,axis=y),at=(0,-0.24,0.42)) | add(_drape,at=(0.124,-0.046,0.382)) | add(_drape | rot(0,0,180),at=(-0.124,0.046,0.382)) | mat("hydrant_red", color=(0.7,0.1,0.07), roughness=0.5)
+
+utility_pole = cyl(0.15, 10.5) | align_z0(0) | add(box(2.6, 0.12, 0.12), at=(0, 0, 9.8)) | add(box(0.08, 0.08, 1.1) | rot(0, 40, 0), at=(0.4, 0, 9.45)) | add(box(0.08, 0.08, 1.1) | rot(0, -40, 0), at=(-0.4, 0, 9.45)) | mat("pole_wood", color=(0.38,0.3,0.22), roughness=0.9)
+pole_insulators = cyl(0.045, 0.16) | array(3, (1.15, 0, 0)) | move(-1.15, 0, 9.94) | mat("trim_white", color=(0.92,0.92,0.9), roughness=0.4)
+pole_transformer = cyl(0.3, 0.95) | add(cyl(0.32, 0.04), at=(0, 0, 0.48)) | move(0, -0.4, 8.2) | mat("galv", color=(0.62,0.64,0.65), metallic=0.8, roughness=0.45)
+
+trash_bin = box(0.6, 0.7, 1.0) | bevel(vertical, 0.06, segs=2) | align_z0(0.05) | add(box(0.64, 0.76, 0.06), at=(0, 0, 1.07)) | add(cyl(0.1, 0.08, axis=x), at=(0, 0.3, 0.1)) | mat("bin_green", color=(0.12,0.25,0.16), roughness=0.6)
+
+# A plain residential sedan. Body color is remapped per car (car_red, car_blue, car_silver).
+car_body = extrude2d([(-2.35,0.46),(-2.24,0.31),(2.21,0.3),(2.35,0.42),(2.35,0.79),(2.18,0.85),(1.05,0.941),(-1.41,0.957),(-2.28,0.9),(-2.35,0.84)],-0.91,0.91) | rot(90,0,0) | bevel(all,0.047,3) | cut(cyl(0.375,0.38,axis=y) | array(2,(0,1.6,0)) | array(2,(2.85,0,0)),at=(-1.42,-0.8,0.34)) | add(extrude2d([(-1.5,0.9),(-0.88,1.393),(-0.64,1.45),(0.14,1.45),(0.32,1.396),(1.061,0.905)],-0.81,0.81) | rot(90,0,0) | bevel(all,0.03,2)) | add(box(0.155,0.208,0.103) | bevel(all,0.043,3) | array(2,(0,1.976,0)),at=(0.76,-0.988,1.026)) | add(box(0.085,0.24,0.05) | array(2,(0,1.76,0)),at=(0.76,-0.88,0.987)) | mat("car_red", color=(0.5,0.05,0.05), metallic=0.3, roughness=0.25)
+car_glass = extrude2d([(-1.31,0.989),(-0.814,1.364),(-0.625,1.395),(-0.264,1.395),(-0.264,0.975)],-0.817,0.817) | add(extrude2d([(-0.19,0.975),(-0.19,1.395),(0.161,1.395),(0.278,1.365),(0.872,0.974)],-0.817,0.817)) | rot(90,0,0) | add(box(0.779,1.51,0.018) | rot(0,33.53,0),at=(0.673,0,1.171)) | add(box(0.645,1.51,0.02) | rot(0,-38.5,0),at=(-1.167,0,1.174)) | add(box(0.014,0.012,0.51) | array(3,(0.966,0,0)) | array(2,(0,1.82,0)),at=(-1.187,-0.91,0.648)) | add(box(1.92,0.012,0.015) | array(2,(0,1.82,0)),at=(-0.22,-0.91,0.395)) | add(box(0.15,0.029,0.027) | array(2,(0.966,0,0)) | array(2,(0,1.83,0)),at=(-1.032,-0.915,0.818)) | add(box(0.038,1.008,0.242) | bevel(all,0.016),at=(2.349,0,0.564)) | mat("glass_dark", color=(0.05,0.07,0.09), metallic=0.2, roughness=0.08)
+car_wheels = cyl(0.34, 0.24, axis=y) | array(2, (0, 1.6, 0)) | array(2, (2.85, 0, 0)) | move(-1.42, -0.8, 0.34) | mat("tire", color=(0.04,0.04,0.04), roughness=0.9)
+car_rims = cyl(0.2, 0.26, axis=y) | cut(cyl(0.042,0.32,axis=y) | radial(8,r=0.128,axis=y)) | array(2, (0, 1.6, 0)) | array(2, (2.85, 0, 0)) | move(-1.42, -0.8, 0.34) | add(box(0.014,0.925,0.012) | array(4,(0,0,0.051)),at=(2.37,0,0.49)) | mat("hub", color=(0.6,0.6,0.62), metallic=1, roughness=0.3)
+car_lights = box(0.04, 0.35, 0.1) | array(2, (0, 1.3, 0)) | move(2.35, -0.65, 0.75) | mat("lens", color=(1,1,0.95), emissive=(0.6,0.6,0.55), roughness=0.1)
+car_taillights = box(0.04, 0.35, 0.1) | array(2, (0, 1.3, 0)) | move(-2.35, -0.65, 0.8) | mat("taillight", color=(0.6,0.02,0.02), roughness=0.2)

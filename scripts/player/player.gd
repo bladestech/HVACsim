@@ -32,6 +32,7 @@ var _eye := EYE
 var _shake := 0.0
 var _faint_timer := 0.0
 var _faint: Array[Hotspot] = []
+var _view: ViewModel
 
 
 func _ready() -> void:
@@ -45,6 +46,7 @@ func _ready() -> void:
 	shape.position.y = 0.9
 	add_child(shape)
 	_head = Node3D.new()
+	_head.name = "Head"
 	_head.position.y = EYE
 	add_child(_head)
 	_cam = Camera3D.new()
@@ -53,6 +55,9 @@ func _ready() -> void:
 	_cam.current = true
 	_head.add_child(_cam)
 	floor_snap_length = 0.3
+	_view = ViewModel.new()
+	_view.player = self
+	_cam.add_child(_view)
 
 	tools = [HandTool.new("hands", "Hands"), Multimeter.new(), ClampMeter.new(), Gauges.new(),
 		Thermometer.new(), LeakDetector.new(), HandTool.new("screwdriver", "Screwdriver")]
@@ -61,7 +66,8 @@ func _ready() -> void:
 		t.sys = sys
 	Events.overlay_changed.connect(_on_overlay_changed)
 	Events.shocked.connect(func(_s: String) -> void: _shake = 0.6)
-	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if not GameState.dev_shot:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func current_tool() -> Tool:
@@ -73,12 +79,14 @@ func select_tool(i: int) -> void:
 		return
 	tools[current].holster()
 	current = i
+	_view.switch_to(i)
 	tool_changed.emit(i)
 
 
 func _on_overlay_changed(open: bool) -> void:
 	ui_open = open
-	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
+	if not GameState.dev_shot:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if open else Input.MOUSE_MODE_CAPTURED
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -219,6 +227,12 @@ func tool_tip_position() -> Vector3:
 	if not hit.is_empty():
 		return hit.position + _cam.global_basis.z * 0.03
 	return from - _cam.global_basis.z * 0.6
+
+
+## World position of a probe/hose marker, or null if it isn't attached.
+func marker_position(key: String) -> Variant:
+	var m: Node3D = _markers.get(key)
+	return m.global_position if m else null
 
 
 func set_marker(key: String, pos: Variant) -> void:
