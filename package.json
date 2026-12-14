@@ -1,0 +1,12 @@
+{
+  "name": "hvacsim",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Build tooling for HVACsim (Godot project)",
+  "scripts": {
+    "models": "node tools/build_models.mjs"
+  },
+  "devDependencies": {
+    "sculta-3d": "0.4.6"
+  }
+}

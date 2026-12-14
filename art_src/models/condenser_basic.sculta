@@ -1,0 +1,32 @@
+# Residential split-system condenser, ~3 ton. Z-up, meters.
+# Parts are named so Godot can find them (service valves, panel, fan).
+w = 0.76
+h = 0.80
+t = 0.02
+
+base = box(w + 0.04, w + 0.04, 0.05) | align_z0(0) | mat("base_pan", color=(0.18,0.18,0.19), metallic=0.3, roughness=0.7)
+
+# Cabinet shell: hollow box with open top and louver cuts on all four sides.
+_louver = box(w - 0.12, 0.05, 0.012)
+_slots = _louver | array(14, (0,0,0.045))
+cabinet = box(w, w, h) | shell(t, open_top=true) | align_z0(0.05) | cut(_slots, at=(0, -w/2, 0.12)) | cut(_slots, at=(0, w/2, 0.12)) | cut(_slots | rot(0,0,90), at=(-w/2, 0, 0.12)) | mat("cabinet", color=(0.86,0.86,0.84), metallic=0.4, roughness=0.45)
+
+# Coil visible behind the louvers.
+coil = box(w - 0.06, w - 0.06, h - 0.1) | shell(0.03, open_top=true) | align_z0(0.08) | mat("coil_fins", color=(0.62,0.64,0.66), metallic=0.8, roughness=0.35)
+
+# Top cap with fan opening and grille.
+top = box(w + 0.02, w + 0.02, 0.03) | cut(cyl(0.3, 0.1)) | align_z0(0.05 + h) | mat("top_cap", color=(0.2,0.2,0.21), metallic=0.3, roughness=0.6)
+grille_bars = box(0.3, 0.008, 0.008) | radial(12, r=0.15) | add(torus(0.29, 0.005)) | add(torus(0.18, 0.005)) | add(cyl(0.05, 0.02)) | align_z0(0.05 + h + 0.03) | mat("grille", color=(0.1,0.1,0.1), metallic=0.6, roughness=0.5)
+
+# Fan blades, separate part so it can spin.
+fan = box(0.25, 0.07, 0.006) | radial(3, r=0.13) | add(cyl(0.04, 0.04)) | align_z0(0.05 + h - 0.06) | mat("fan_blade", color=(0.08,0.08,0.08), roughness=0.6)
+
+# Compressor inside (seen when panel is off).
+compressor = cyl(0.12, 0.38) | add(sphere(0.12), at=(0,0,0.38)) | align_z0(0.06) | move(0.1, 0.05, 0) | mat("compressor", color=(0.1,0.12,0.11), roughness=0.5)
+
+# Electrical access panel on the front-right corner.
+service_panel = box(0.24, 0.015, 0.36) | bevel(vertical, 0.004) | align_z0(0.38) | move(w/2 - 0.16, -w/2 - 0.01, 0) | mat("panel", color=(0.82,0.82,0.80), metallic=0.4, roughness=0.45)
+
+# Service valves (liquid = small, suction = large) on the right side.
+valve_liquid = cyl(0.012, 0.06, axis=y) | add(cyl(0.016, 0.02, axis=y), at=(0, -0.03, 0)) | align_z0(0.16) | move(w/2 + 0.03, -w/2 + 0.12, 0) | mat("brass", color=(0.78,0.6,0.28), metallic=1, roughness=0.3)
+valve_suction = cyl(0.02, 0.07, axis=y) | add(cyl(0.024, 0.02, axis=y), at=(0, -0.035, 0)) | align_z0(0.10) | move(w/2 + 0.03, -w/2 + 0.2, 0) | mat("brass", color=(0.78,0.6,0.28), metallic=1, roughness=0.3)

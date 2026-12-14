@@ -1,0 +1,32 @@
+# HVACsim
+
+A realistic 3D HVAC and refrigeration career game built in Godot 4. Start as an apprentice running service calls, earn your certifications, open your own shop, and grow it into an equipment manufacturer and then a group of companies.
+
+Early development. See [docs/PLAN.md](docs/PLAN.md) for the roadmap.
+
+## Requirements
+- [Godot 4.8](https://godotengine.org/) (standard build, no .NET needed)
+- [Node.js](https://nodejs.org/) 20 or newer, only for rebuilding 3D models
+
+## Getting started
+```sh
+npm install        # installs the sculta model compiler
+npm run models     # builds art_src/models/*.sculta -> assets/models/*.glb
+godot --path .     # or open project.godot in the Godot editor
+```
+
+The dev sandbox (`scenes/dev/sandbox.tscn`) shows the generated models under realistic lighting. Right-drag orbits the camera and the mouse wheel zooms.
+
+## Project layout
+| Path | Contents |
+|---|---|
+| `art_src/models/` | Model source scripts ([sculta](https://github.com/wrong-nebula/sculta)) |
+| `assets/` | Generated models, textures, audio |
+| `scripts/sim/` | Refrigeration and electrical simulation (no visuals) |
+| `scripts/` | Player, interaction, tools, jobs, autoloads |
+| `data/` | Equipment, faults and jobs as Godot resources |
+| `scenes/` | World, equipment, UI and dev scenes |
+| `tools/` | Build scripts |
+
+## License
+Apache License 2.0. See [LICENSE](LICENSE). All brands in the game are fictional.

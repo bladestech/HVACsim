@@ -1,0 +1,8 @@
+# Godot
+.godot/
+*.import.tmp
+export/
+
+# Tooling
+node_modules/
+art_src/previews/
